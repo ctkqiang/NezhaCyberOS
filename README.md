@@ -90,7 +90,8 @@ The build host must be Debian 13. The resulting image is an amd64 hybrid ISO
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y live-build debootstrap squashfs-tools xorriso qemu-system-x86
+sudo apt-get install -y live-build debootstrap squashfs-tools xorriso \
+  grub-pc-bin grub-efi-amd64-bin mtools dosfstools qemu-system-x86
 
 git clone https://github.com/ctkqiang/NezhaCyberOS.git
 cd NezhaCyberOS

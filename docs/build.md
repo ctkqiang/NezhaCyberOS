@@ -11,6 +11,7 @@
 sudo apt-get update
 sudo apt-get install -y \
   live-build debootstrap squashfs-tools xorriso \
+  grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
   qemu-system-x86 qemu-utils
 ```
 
@@ -220,7 +221,7 @@ NEZHA_PERSIST_AUTO=1
 
 ### `build: missing tools`
 
-安装 `live-build debootstrap squashfs-tools xorriso`。不要用 `--force` 绕过。
+安装 `live-build debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools`。不要用 `--force` 绕过。
 
 ### apt 解析失败：Hyprland / libxkbcommon
 

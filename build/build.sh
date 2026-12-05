@@ -20,12 +20,12 @@ if [ ! -f /etc/debian_version ]; then
 fi
 
 missing=""
-for tool in lb debootstrap mksquashfs xorriso; do
+for tool in lb debootstrap mksquashfs xorriso grub-mkimage mcopy; do
     command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
     echo "build: missing tools:$missing" >&2
-    echo "build: apt-get install live-build debootstrap squashfs-tools xorriso" >&2
+    echo "build: apt-get install live-build debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools" >&2
     exit 1
 fi
 

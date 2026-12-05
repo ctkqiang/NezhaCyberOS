@@ -467,7 +467,8 @@
             <div class="terminal-head"><span class="dots"><i></i><i></i><i></i></span><span>build.sh</span><button class="copy-btn" type="button" data-copy="build-commands" aria-label="复制构建命令">复制</button></div>
             <pre id="build-commands"><code><span class="c"># Debian 13, as root</span>
 apt install live-build debootstrap \
-  squashfs-tools xorriso qemu-system-x86
+  squashfs-tools xorriso qemu-system-x86 \
+  grub-pc-bin grub-efi-amd64-bin mtools dosfstools
 
 git clone https://github.com/ctkqiang/NezhaCyberOS.git
 cd NezhaCyberOS
