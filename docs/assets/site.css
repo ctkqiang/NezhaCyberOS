@@ -1767,6 +1767,15 @@ kbd {
     color: var(--gold);
 }
 
+.build-note {
+    margin: 0;
+    padding: 0 1.2rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.55rem;
+    line-height: 1.7;
+    color: var(--dim);
+}
+
 .persist-block {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

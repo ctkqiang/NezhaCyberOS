@@ -75,8 +75,19 @@ QEMU 冒烟测试检查。
 
 ## 构建
 
-构建机必须是 Debian 13。产物是 amd64 混合 ISO（BIOS + UEFI）。`debootstrap` 与
-`live-build` 需要 root。
+`make build` 会检测主机并自动选择构建方式：
+
+| 主机 | 方式 | 产物 |
+| --- | --- | --- |
+| Debian 13 amd64 | 原生 live-build | `dist/nezha-cyber-os-amd64.iso` |
+| Debian 13 arm64 | 原生 live-build | `dist/nezha-cyber-os-arm64.iso` |
+| macOS（Apple Silicon） | 特权 Debian 13 arm64 容器 | `dist/nezha-cyber-os-arm64.iso` |
+| macOS（Intel） | 特权 Debian 13 amd64 容器 | `dist/nezha-cyber-os-amd64.iso` |
+| 非 Debian Linux | Docker/Podman 容器 | 主机架构 |
+
+先运行 `make detect` 可以看到检测结果。
+
+### Debian 13
 
 ```sh
 sudo apt-get update
@@ -86,14 +97,51 @@ sudo apt-get install -y live-build debootstrap squashfs-tools xorriso \
 git clone https://github.com/ctkqiang/NezhaCyberOS.git
 cd NezhaCyberOS
 
-make check        # 静态检查
-sudo make iso     # live-build；工作目录在 .work/
-make test         # QEMU 引导 ISO，执行 guest 冒烟测试
+make detect
+make check
+make build          # 原生 live-build；需要时自动 sudo
 ```
 
-ISO 会复制到 `dist/nezha-cyber-os-amd64.iso`，并生成 SHA-256 文件；构建日志位于
-`dist/build.log`。macOS 可以在 ISO 生成之后运行 QEMU 测试，但构建本身不能原生跑在
-macOS 上。
+arm64 Debian 主机上安装 `grub-efi-arm64-bin`，代替 x86 的 GRUB 包；`make detect`
+和错误信息会提示需要哪一组。
+
+### macOS
+
+macOS 不能直接运行 live-build。先安装容器运行时：
+
+```sh
+brew install colima docker
+colima start
+
+git clone https://github.com/ctkqiang/NezhaCyberOS.git
+cd NezhaCyberOS
+
+make detect
+make check
+make build
+```
+
+`make build` 会按需启动 colima，然后在与主机同架构的特权 Debian 13 容器中构建。
+Apple Silicon 上会生成 **arm64** ISO，这是该 Mac 上 VirtualBox 唯一接受的架构。
+Docker Desktop 或 Podman Desktop 同样可用；脚本会使用可用的守护进程。
+
+ISO 会复制到 `dist/nezha-cyber-os-<arch>.iso`，并生成 SHA-256；构建日志位于
+`dist/build.log`。
+
+### 测试
+
+```sh
+make test   # QEMU 冒烟测试；目前仅支持 amd64
+make vm     # 从 ISO 创建并启动 VirtualBox 虚拟机
+```
+
+`make test` 是自动化的 guest 冒烟测试，目前仅支持 amd64。
+
+Apple Silicon 上 `make vm` 会创建 arm64 虚拟机，但 VirtualBox 7.1.8 的 UEFI
+固件可能无法把 ISO 的光驱暴露给 guest，最终停在 EDK II shell 并显示
+`map: No mapping found`。这是 VirtualBox 的限制，不是构建失败。要在 Mac 上做完整
+图形测试，请使用 UTM/QEMU，或在 Intel 主机上使用 VirtualBox。如果虚拟机能够启动但
+Hyprland 黑屏，在 GRUB 中添加 `nezha.nogui=1`，登录后检查 `ls /dev/dri`。
 
 ### QEMU 冒烟测试检查什么
 
@@ -156,7 +204,10 @@ config/includes.chroot/           写入镜像的文件
   etc/                            系统配置、systemd 单元、opsec 配置
   usr/local/                      nezha-status、nezha-persist、会话脚本
   etc/skel/                       Hyprland、Waybar、foot、fuzzel、zsh、GTK、Firefox
-build/build.sh                    live-build 可复现封装
+build/build.sh                    自动检测原生/容器的构建入口
+build/container.sh                特权 Debian 容器构建路径
+build/detect.sh                   主机、目标架构与构建策略
+build/virtualbox.sh               make vm 使用的 VirtualBox 辅助脚本
 build/test-qemu.sh                QEMU 引导 + 串口冒烟测试
 build/verify.sh                   CI 与 make check 的静态检查
 docs/                             架构、隐私、构建文档与静态主页
@@ -201,6 +252,9 @@ NEZHA_FIREFOX_RANDOM_TZ=1
 - 固件包按常见笔记本与无线网卡选择；想要更小的 ISO，可以裁剪
   `config/package-lists/60-firmware.list.chroot`。
 - 没有安装器。把混合 ISO 写入 U 盘（例如 `dd` 或 Ventoy）后启动。
+- Apple Silicon 上的 VirtualBox 7.1 仍是实验性功能：即使 ISO 本身有效，它的 UEFI
+  固件也可能无法从光驱启动 arm64 镜像。若停在 EDK II shell，请使用 QEMU/UTM 或
+  Intel 主机。
 - 所有美术为原创，受哪吒神话与哪吒系列电影视觉语言启发；不使用电影素材，与电影
   制作方无关联。
 

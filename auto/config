@@ -6,17 +6,42 @@ if [ ! -f config/boot/live.cmdline ]; then
     exit 1
 fi
 
+if [ -n "${NEZHA_ARCH:-}" ]; then
+    TARGET_ARCH="$NEZHA_ARCH"
+elif command -v dpkg >/dev/null 2>&1; then
+    TARGET_ARCH=$(dpkg --print-architecture)
+else
+    TARGET_ARCH=$(uname -m)
+fi
+
+case "$TARGET_ARCH" in
+    amd64|x86_64)
+        TARGET_ARCH=amd64
+        KERNEL_FLAVOUR=amd64
+        BOOTLOADERS="grub-pc grub-efi"
+        ;;
+    arm64|aarch64)
+        TARGET_ARCH=arm64
+        KERNEL_FLAVOUR=arm64
+        BOOTLOADERS="grub-efi"
+        ;;
+    *)
+        echo "auto/config: unsupported target architecture '$TARGET_ARCH'" >&2
+        exit 1
+        ;;
+esac
+
 BOOT_APPEND=$(cat config/boot/live.cmdline)
 
 lb config noauto \
     --mode debian \
     --distribution trixie \
-    --architectures amd64 \
+    --architectures "$TARGET_ARCH" \
     --archive-areas "main contrib non-free non-free-firmware" \
     --binary-image iso-hybrid \
-    --bootloaders "grub-pc grub-efi" \
+    --bootloaders "$BOOTLOADERS" \
     --bootappend-live "$BOOT_APPEND" \
-    --linux-flavours amd64 \
+    --linux-flavours "$KERNEL_FLAVOUR" \
     --debian-installer none \
     --memtest none \
     --win32-loader false \
@@ -27,6 +52,8 @@ lb config noauto \
     --chroot-squashfs-compression-type xz \
     --compression xz \
     --apt-recommends false \
+    --firmware-chroot false \
+    --firmware-binary false \
     --checksums sha256 \
     --iso-application "Nezha Cyber OS" \
     --iso-preparer "Nezha Cyber OS" \

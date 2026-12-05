@@ -1,11 +1,41 @@
 # 构建与验证 / Build
 
+## 自动检测
+
+`make build` 会检测主机操作系统、架构和可用容器运行时，然后选择构建方式：
+
+| 主机 | 策略 | 产物 |
+| --- | --- | --- |
+| Debian 13 amd64 | 原生 live-build | `dist/nezha-cyber-os-amd64.iso` |
+| Debian 13 arm64 | 原生 live-build | `dist/nezha-cyber-os-arm64.iso` |
+| macOS Apple Silicon | 特权 Debian 13 arm64 容器 | `dist/nezha-cyber-os-arm64.iso` |
+| macOS Intel | 特权 Debian 13 amd64 容器 | `dist/nezha-cyber-os-amd64.iso` |
+| 其他 Linux | Docker/Podman Debian 13 容器 | 主机架构 |
+
+先看决策，不开始构建：
+
+```sh
+make detect
+```
+
+目标架构默认跟随主机。可以使用 `NEZHA_ARCH=amd64` 或 `NEZHA_ARCH=arm64`
+覆盖；跨架构构建会通过容器平台模拟完成，速度可能很慢。
+
+ISO 构建是 amd64 与 arm64 双架构的：
+
+- amd64：BIOS + UEFI，混合 ISO。
+- arm64：UEFI only，使用 `grub-efi`；适用于 Apple Silicon 上的 VirtualBox 等
+  arm64 虚拟化环境。
+
 ## 构建机要求
 
-- Debian 13（trixie），amd64。
+### 原生 Debian 13
+
+- Debian 13（trixie），amd64 或 arm64。
 - root 权限（`debootstrap`、`live-build`、chroot 挂载）。
 - 至少 15 GB 可用磁盘、4 GB 内存；构建时间取决于网络与 CPU。
-- 依赖：
+
+amd64 主机依赖：
 
 ```sh
 sudo apt-get update
@@ -15,8 +45,34 @@ sudo apt-get install -y \
   qemu-system-x86 qemu-utils
 ```
 
-macOS 可以运行 `make test`（QEMU 支持 HVF / TCG），但 `make iso` 需要 Debian 主机，
-因为 `live-build` 依赖 Debian 工具链与 chroot。
+arm64 主机依赖：
+
+```sh
+sudo apt-get update
+sudo apt-get install -y \
+  live-build debootstrap squashfs-tools xorriso \
+  grub-efi-arm64-bin mtools dosfstools qemu-system-arm qemu-utils
+```
+
+`qemu-system-*` 只用于测试；只构建时可以省略。
+
+### macOS
+
+macOS 不能直接运行 `live-build`。`make build` 会在 Linux 容器里执行完整构建。
+
+```sh
+brew install colima docker
+colima start
+```
+
+也可以使用 Docker Desktop 或 Podman Desktop；脚本会使用可用的守护进程。
+容器需要 `--privileged`，因为 `live-build` 要在其中创建 chroot 并挂载
+`proc`/`sys`/`dev`。
+
+### 其他 Linux
+
+脚本会优先使用原生 Debian；非 Debian 主机自动回退到 Docker 或 Podman 的
+Debian 13 容器。
 
 ## 快速构建
 
@@ -24,45 +80,54 @@ macOS 可以运行 `make test`（QEMU 支持 HVF / TCG），但 `make iso` 需�
 git clone https://github.com/ctkqiang/NezhaCyberOS.git
 cd NezhaCyberOS
 
+make detect
 make check
-sudo make iso
-make test
+make build
 ```
+
+原生 Debian 上，`make build` 在需要时会自动用 `sudo` 重新执行自身；容器路径
+不需要宿主机 root。
 
 产物：
 
 | 路径 | 内容 |
 | --- | --- |
-| `dist/nezha-cyber-os-amd64.iso` | hybrid ISO（BIOS + UEFI） |
-| `dist/nezha-cyber-os-amd64.iso.sha256` | SHA-256 |
+| `dist/nezha-cyber-os-<arch>.iso` | hybrid ISO |
+| `dist/nezha-cyber-os-<arch>.iso.sha256` | SHA-256 |
 | `dist/build.log` | live-build 日志 |
 
-`make iso` 的实际工作目录是 `.work/`，不会污染仓库根。仓库根只保留源码与
+`make build` 的真正工作目录是 `.work/`，不会污染仓库根。仓库根只保留源码与
 `dist/` 产物。
 
 ## 构建流程
 
-1. `build/build.sh` 检查 Debian 与依赖，必要时用 `sudo` 重新执行自身。
-2. 复制 `auto/` 与 `config/` 到 `.work/`，运行 `auto/config`。
-3. `auto/config` 调用 `lb config noauto`，参数包括：
+1. `build/detect.sh` 或 `build/build.sh` 判断主机、目标架构与策略。
+2. 原生 Debian：`build/build.sh` 检查依赖，必要时 `sudo`，然后运行 live-build。
+3. macOS / 非 Debian：`build/container.sh` 启动 Docker/Podman，挂载仓库到
+   `/src`，在容器内复制到 `/build`，安装 live-build 依赖并执行构建；ISO 复制回
+   宿主机的 `dist/`。
+4. `auto/config` 调用 `lb config noauto`，参数包括：
    - `--distribution trixie`
+   - `--architectures amd64|arm64`
    - `--archive-areas "main contrib non-free non-free-firmware"`
    - `--binary-image iso-hybrid`
-   - `--bootloaders "grub-pc grub-efi"`
+   - `--bootloaders "grub-pc grub-efi"`（amd64）或 `grub-efi`（arm64）
+   - `--linux-flavours amd64|arm64`
    - `--bootappend-live "$(cat config/boot/live.cmdline)"`
    - `--image-name nezha-cyber-os`
    - `--apt-recommends false`
-4. live-build 安装 `config/package-lists/*.list.chroot` 中的包，再复制
+   - `--firmware-chroot false`（避免 live-build 自动注入全部固件；只安装清单中的固件）
+5. live-build 安装 `config/package-lists/*.list.chroot` 中的包，再复制
    `config/includes.chroot/`，最后执行 `config/hooks/*.hook.chroot`。
-5. 生成 squashfs、GRUB、hybrid ISO。`build.sh` 把 ISO 复制到 `dist/` 并生成 SHA-256。
+6. 生成 squashfs、GRUB、hybrid ISO。`build.sh` 把 ISO 复制到 `dist/` 并生成 SHA-256。
 
 ### 包来源
 
 - trixie 官方源 + `trixie-backports`（仅 Hyprland 栈）。
 - `config/archives/nezha-backports.list.chroot` 添加源。
 - `config/archives/nezha-backports.pref.chroot` 将整个 Hyprland 生态的 pin 设为 500。
-  这包括 `libxkbcommon0`、`libhypr*`、`libaquamarine*` 等，因为 backports 的
-  Hyprland 依赖比 trixie 更新的 ABI。不要只 pin `hyprland` 一个包。
+  这包括 `libxkbcommon0`、`libxkbregistry0`、`libhypr*`、`libaquamarine*` 等，
+  因为 backports 的 Hyprland 依赖比 trixie 更新的 ABI。不要只 pin `hyprland` 一个包。
 - 没有第三方仓库、没有 Homebrew、没有自建 APT 源。
 
 ## 静态检查
@@ -93,6 +158,9 @@ make test
 # 或
 ./build/test-qemu.sh [--window] [--timeout 600] dist/nezha-cyber-os-amd64.iso
 ```
+
+**QEMU 自动化测试目前只支持 amd64。** arm64 ISO 请用 `make vm` 在 VirtualBox
+中手动测试，或改用 QEMU aarch64 的手动启动。
 
 流程：
 
@@ -143,18 +211,58 @@ make test
   初始化失败，`hyprland-session` 会失败，而不是被跳过。
 - 想看窗口：`--window`（使用 virtio-vga，不再 `-display none`）。
 
+## VirtualBox 测试
+
+构建完成后：
+
+```sh
+make vm
+```
+
+`make vm` 会调用 `build/virtualbox.sh`，根据 ISO 文件名检测架构：
+
+- amd64：`Debian_64`，BIOS。
+- arm64：`Debian_arm64`，EFI。
+
+默认 VM 名称为 `NezhaCyberOS-<host_arch>`，4 GB 内存、4 CPU、NAT 网络（可用
+`NEZHA_VM_MEMORY` / `NEZHA_VM_CPUS` 覆盖）。VM 没有虚拟硬盘，直接从 SATA 光驱
+启动。若同名 VM 已存在，脚本会提示删除或改名：
+
+```sh
+VBoxManage unregistervm NezhaCyberOS-arm64 --delete
+# 或
+NEZHA_VM_NAME=NezhaCyberOS-test make vm
+```
+
+Apple Silicon 上 VirtualBox 只能启动 arm64 guest，因此必须使用 arm64 ISO。即使
+架构正确，VirtualBox 的虚拟显卡也不一定能给 Hyprland 提供 DRM/EGL 路径。
+
+在这台 M2 + VirtualBox 7.1.8 的实际测试中，SATA 光驱可以启动 UEFI 固件，但固件
+最终停在 EDK II shell 并显示 `map: No mapping found`，也就是看不到 ISO 的光驱。
+这是 VirtualBox arm64 UEFI 的限制；ISO 本身已验证为可引导的 arm64 EFI 镜像。遇到
+这种情况，请使用 UTM/QEMU 或 Intel 主机，而不是继续改镜像配置。
+
+如果虚拟机能够启动但 Hyprland 黑屏：
+
+1. GRUB 菜单按 `e`，在 `linux` 行追加 `nezha.nogui=1`，按 Ctrl+X。
+2. 控制台登录 `nezha` / `nezha`。
+3. 检查 `ls -l /dev/dri`，再手动运行 `start-hyprland` 查看错误。
+
+如果 `/dev/dri` 不存在，问题在虚拟 GPU，不在镜像；请用 QEMU/virtio-gpu 或
+真实硬件测试。
+
 ## 写入 U 盘
 
 **先确认设备名。** 下面命令会覆盖目标设备。
 
 ```sh
 lsblk
-sudo dd if=dist/nezha-cyber-os-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sudo dd if=dist/nezha-cyber-os-<arch>.iso of=/dev/sdX bs=4M status=progress conv=fsync
 sync
 ```
 
-或使用 Ventoy / balenaEtcher 等工具。ISO 是 hybrid 的，支持 BIOS 与 UEFI。
-Secure Boot 未签名，需要关闭或使用你自己的签名流程。
+或使用 Ventoy / balenaEtcher 等工具。amd64 ISO 是 hybrid 的，支持 BIOS 与 UEFI；
+arm64 ISO 是 UEFI only。Secure Boot 未签名，需要关闭或使用你自己的签名流程。
 
 ## 首次启动
 
@@ -206,6 +314,7 @@ NEZHA_PERSIST_AUTO=1
 | --- | --- |
 | 增删软件包 | `config/package-lists/*.list.chroot` |
 | 修改 ISO 名称 / 卷标 | `auto/config` |
+| 修改目标架构 | `make build NEZHA_ARCH=amd64|arm64`；`auto/config` 读取 `NEZHA_ARCH` |
 | 修改内核命令行 | `config/boot/live.cmdline`（同时被测试脚本读取） |
 | 固定/更新 Hyprland | `config/archives/nezha-backports.pref.chroot` |
 | 修改桌面外观 | `config/includes.chroot/etc/skel/.config/{hypr,waybar,...}` |
@@ -214,14 +323,28 @@ NEZHA_PERSIST_AUTO=1
 | 修改壁纸 | 运行 `python3 tools/wallpaper.py`，或替换
 `config/includes.chroot/usr/share/backgrounds/nezha/nezha-lotus.png` |
 
-修改包清单后重新跑 `make check` 与 `sudo make iso`。不要直接编辑 `.work/` 或
+修改包清单后重新跑 `make check` 与 `make build`。不要直接编辑 `.work/` 或
 `dist/`，它们会被下一次构建覆盖。
 
 ## 排错
 
 ### `build: missing tools`
 
-安装 `live-build debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools`。不要用 `--force` 绕过。
+- amd64 原生：安装 `live-build debootstrap squashfs-tools xorriso grub-pc-bin
+  grub-efi-amd64-bin mtools dosfstools`。
+- arm64 原生：把 GRUB 包换成 `grub-efi-arm64-bin`。
+
+不要用 `--force` 绕过。
+
+### macOS：没有容器运行时
+
+```sh
+brew install colima docker
+colima start
+```
+
+或启动 Docker Desktop / Podman Desktop。脚本会在需要时自动启动 colima；若已有
+Docker 上下文，则直接使用。
 
 ### apt 解析失败：Hyprland / libxkbcommon
 
@@ -242,6 +365,12 @@ x86_64 镜像只能 TCG；这是仿真，不是虚拟化。
 - 在没有 GPU 的环境里，Hyprland 可能需要 Mesa 软件渲染；本镜像安装了
   `libgl1-mesa-dri` 与相关依赖；
 - 这不是可以静默跳过的检查。要么修好，要么在报告中明确失败。
+
+### Hyprland 在 VirtualBox 中黑屏
+
+VirtualBox 的虚拟 GPU 可能不提供可用的 DRM/EGL 路径。`nezha.nogui=1` 可以进入
+控制台；`ls /dev/dri` 为空时，Hyprland 无法启动。改用 QEMU/virtio-gpu 或真实硬件，
+而不是修改镜像绕过检查。
 
 ### 中文显示为方块
 
@@ -265,7 +394,7 @@ x86_64 镜像只能 TCG；这是仿真，不是虚拟化。
 - 没有做 bit-for-bit 可复现构建；不做此承诺。固定 `SOURCE_DATE_EPOCH`、使用
   snapshot.debian.org 与固定内核版本是后续工作。
 - GitHub Actions 只运行 `make check`（静态检查），不构建 3 GB 的 ISO；ISO 构建与
-  QEMU 测试应在 Debian 13 构建机上完成并归档日志。
+  QEMU/VirtualBox 测试应在本地或构建机上完成并归档日志。
 
 ## 安全提醒
 

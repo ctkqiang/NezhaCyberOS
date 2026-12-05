@@ -40,6 +40,9 @@ config/includes.chroot/usr/local/bin/nezha-session-menu
 config/includes.chroot/usr/local/bin/nezha-firefox-proxy
 config/includes.chroot/usr/local/bin/firefox-esr
 build/build.sh
+build/container.sh
+build/detect.sh
+build/virtualbox.sh
 build/test-qemu.sh
 docs/index.html
 docs/assets/site.css
@@ -59,6 +62,9 @@ done
 for path in \
     auto/config \
     build/build.sh \
+    build/container.sh \
+    build/detect.sh \
+    build/virtualbox.sh \
     build/test-qemu.sh \
     build/verify.sh \
     config/hooks/*.hook.chroot \

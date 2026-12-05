@@ -449,34 +449,36 @@
             <p class="eyebrow">BUILD / 把火装进 ISO</p>
             <h2>一条可复现的构建链。</h2>
             <p class="section-intro">
-              构建机是 Debian 13。配置、包清单、钩子和冒烟测试都在仓库里；
-              换一台干净的机器，仍然得到同一套行为。
+              <code>make build</code> 先看主机：Debian 原生跑 live-build，macOS 和
+              非 Debian Linux 自动进入特权 Debian 容器。目标架构跟随主机：
+              Intel 出 amd64，Apple Silicon 出 arm64。
             </p>
           </div>
         </header>
 
         <div class="build-layout">
           <ol class="build-steps reveal">
-            <li><span>01</span><div><h3>准备 Debian 13</h3><p>live-build、debootstrap、squashfs-tools、xorriso；需要 root 权限。</p></div></li>
+            <li><span>01</span><div><h3>自动检测</h3><p><code>make detect</code> 判断宿主、目标架构与构建策略：原生 Debian 或容器。</p></div></li>
             <li><span>02</span><div><h3>静态检查</h3><p><code>make check</code> 校验脚本、JSON、包清单、启动参数与资源。</p></div></li>
-            <li><span>03</span><div><h3>生成镜像</h3><p><code>sudo make iso</code> 在隔离的 .work 里跑 live-build，产物进入 dist/。</p></div></li>
-            <li><span>04</span><div><h3>QEMU 冒烟</h3><p><code>make test</code> 引导 ISO，逐项检查只读根、locale、Hyprland、工具链与 MAC 轮换。</p></div></li>
+            <li><span>03</span><div><h3>生成镜像</h3><p><code>make build</code> 在隔离的 .work 里跑 live-build；macOS 自动使用容器，产物进入 dist/。</p></div></li>
+            <li><span>04</span><div><h3>验证</h3><p><code>make test</code> 跑 QEMU amd64 冒烟；<code>make vm</code> 直接用 VirtualBox 启动构建出的 ISO。</p></div></li>
           </ol>
 
           <div class="terminal-card reveal" id="build-terminal">
             <div class="terminal-head"><span class="dots"><i></i><i></i><i></i></span><span>build.sh</span><button class="copy-btn" type="button" data-copy="build-commands" aria-label="复制构建命令">复制</button></div>
-            <pre id="build-commands"><code><span class="c"># Debian 13, as root</span>
-apt install live-build debootstrap \
-  squashfs-tools xorriso qemu-system-x86 \
-  grub-pc-bin grub-efi-amd64-bin mtools dosfstools
-
+            <pre id="build-commands"><code><span class="c"># Debian 13: native live-build</span>
+<span class="c"># macOS: brew install colima docker && colima start</span>
 git clone https://github.com/ctkqiang/NezhaCyberOS.git
 cd NezhaCyberOS
 
+make detect
 make check
-sudo make iso
-make test</code></pre>
-            <div class="terminal-foot"><span>输出：<code>dist/nezha-cyber-os-amd64.iso</code></span><span>SHA-256 自动生成</span></div>
+make build
+
+make test   # QEMU smoke, amd64
+make vm     # VirtualBox from the built ISO</code></pre>
+            <div class="terminal-foot"><span>输出：<code>dist/nezha-cyber-os-&lt;arch&gt;.iso</code></span><span>SHA-256 自动生成</span></div>
+            <p class="build-note">Apple Silicon 上的 VirtualBox 7.1 可能停在 EDK II shell；ISO 本身有效，改用 UTM/QEMU 或 Intel 主机即可。</p>
           </div>
         </div>
 

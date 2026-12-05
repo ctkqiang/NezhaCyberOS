@@ -48,6 +48,13 @@ done
 
 [ -n "$iso" ] || iso="$repo/dist/nezha-cyber-os-amd64.iso"
 [ -f "$iso" ] || { echo "test-qemu: ISO not found: $iso" >&2; exit 1; }
+case "$iso" in
+    *arm64*)
+        echo "test-qemu: the QEMU smoke harness currently supports amd64 only." >&2
+        echo "test-qemu: on Apple Silicon use UTM/QEMU or an Intel host for arm64." >&2
+        exit 2
+        ;;
+esac
 
 qemu=$(command -v qemu-system-x86_64 2>/dev/null || true)
 if [ -z "$qemu" ]; then
@@ -101,8 +108,8 @@ extract_live() {
             ;;
     esac
 
-    kernel=$(find "$tmp" -maxdepth 3 -name 'vmlinuz*' -type f -print -quit)
-    initrd=$(find "$tmp" -maxdepth 3 -name 'initrd*' -type f -print -quit)
+    kernel=$(find "$tmp" -name 'vmlinuz*' -type f -print | head -n 1)
+    initrd=$(find "$tmp" -name 'initrd*' -type f -print | head -n 1)
     [ -n "$kernel" ] || { echo "test-qemu: kernel not found in ISO" >&2; exit 1; }
     [ -n "$initrd" ] || { echo "test-qemu: initrd not found in ISO" >&2; exit 1; }
 }

@@ -93,8 +93,13 @@ tmpfs 写入误判成持久化。
 
 ## 构建流水线
 
+`make build` 先检测主机：Debian 13 原生执行 live-build；macOS / 非 Debian 主机进入
+Docker 或 Podman 的 Debian 13 特权容器。`NEZHA_ARCH` 决定目标架构，默认跟随主机；
+amd64 使用 `grub-pc + grub-efi`，arm64 使用 `grub-efi`。
+
 1. `auto/config` 调用 `lb config noauto`，传入发行版、架构、包区域、启动参数、
-   ISO 标识、压缩与校验选项。
+   ISO 标识、压缩与校验选项。`--firmware-chroot false` 防止 live-build 自动注入
+   全部固件；固件只来自包清单。
 2. live-build 引导 trixie chroot，先复制
    `config/includes.chroot_before_packages`（本仓库未使用），再安装 package lists。
 3. 复制 `config/includes.chroot`，随后按编号执行 `config/hooks/*.hook.chroot`。

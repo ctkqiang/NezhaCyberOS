@@ -85,8 +85,19 @@ randomizes the timezone seen by the browser, and documents the trade-off in
 
 ## Build
 
-The build host must be Debian 13. The resulting image is an amd64 hybrid ISO
-(BIOS + UEFI). Root is required for `debootstrap` / `live-build`.
+`make build` detects the host and chooses how to run live-build:
+
+| Host | Strategy | Output |
+| --- | --- | --- |
+| Debian 13 amd64 | native live-build | `dist/nezha-cyber-os-amd64.iso` |
+| Debian 13 arm64 | native live-build | `dist/nezha-cyber-os-arm64.iso` |
+| macOS (Apple Silicon) | privileged Debian 13 arm64 container | `dist/nezha-cyber-os-arm64.iso` |
+| macOS (Intel) | privileged Debian 13 amd64 container | `dist/nezha-cyber-os-amd64.iso` |
+| non-Debian Linux | Docker/Podman Debian 13 container | host architecture |
+
+Run `make detect` to see the decision before building.
+
+### On Debian 13
 
 ```sh
 sudo apt-get update
@@ -96,14 +107,53 @@ sudo apt-get install -y live-build debootstrap squashfs-tools xorriso \
 git clone https://github.com/ctkqiang/NezhaCyberOS.git
 cd NezhaCyberOS
 
-make check        # static repository checks
-sudo make iso     # live-build, work tree stays in .work/
-make test         # boot the ISO in QEMU and run the guest smoke tests
+make detect
+make check
+make build          # native live-build; re-execs with sudo when needed
 ```
 
-The ISO is copied to `dist/nezha-cyber-os-amd64.iso` with a SHA-256 file. Build
-logs land in `dist/build.log`. On macOS, QEMU can run the test after the ISO has
-been produced on a Debian host; the build itself does not run natively on macOS.
+On an arm64 Debian host, install `grub-efi-arm64-bin` instead of the x86 GRUB
+packages; `make detect` and the error message tell you which set is needed.
+
+### On macOS
+
+macOS cannot run live-build directly. Install a container runtime first:
+
+```sh
+brew install colima docker
+colima start
+
+git clone https://github.com/ctkqiang/NezhaCyberOS.git
+cd NezhaCyberOS
+
+make detect
+make check
+make build
+```
+
+`make build` starts colima if needed, then runs a privileged Debian 13 container
+of the host architecture. On Apple Silicon this produces an **arm64** ISO, the
+only architecture VirtualBox accepts on that host. Docker Desktop or Podman
+Desktop work too; the script uses whichever daemon is available.
+
+The ISO is copied to `dist/nezha-cyber-os-<arch>.iso` with a SHA-256 file. Build
+logs land in `dist/build.log`.
+
+### Test it
+
+```sh
+make test   # QEMU smoke test; amd64 only
+make vm     # create and start a VirtualBox VM from the ISO
+```
+
+`make test` is the automated guest smoke test and is currently amd64-only.
+
+On Apple Silicon, `make vm` creates an arm64 VM, but VirtualBox 7.1.8's UEFI
+firmware may not expose the ISO's optical drive: the VM can stop at the EDK II
+shell with `map: No mapping found`. That is a VirtualBox limitation, not a build
+failure. Use UTM/QEMU on the Mac, or VirtualBox on an Intel host, for a full
+graphical test. If the VM does boot but Hyprland stays black, boot with the GRUB
+parameter `nezha.nogui=1` and check `ls /dev/dri`.
 
 ### What the QEMU smoke test checks
 
@@ -174,7 +224,10 @@ config/includes.chroot/           files shipped in the image
   etc/                            system config, systemd units, opsec config
   usr/local/                      nezha-status, nezha-persist, session scripts
   etc/skel/                       Hyprland, Waybar, foot, fuzzel, zsh, GTK, Firefox
-build/build.sh                    reproducible live-build wrapper
+build/build.sh                    auto-detecting native/container build
+build/container.sh                privileged Debian container build path
+build/detect.sh                   host, target and build-strategy report
+build/virtualbox.sh               VirtualBox VM helper used by `make vm`
 build/test-qemu.sh                QEMU boot + serial smoke-test runner
 build/verify.sh                   static checks used by CI and `make check`
 docs/                             architecture, opsec, build docs and static site
@@ -227,6 +280,9 @@ NEZHA_FIREFOX_RANDOM_TZ=1
   smaller ISO.
 - There is no installer. Write the hybrid ISO to a USB device (for example with
   `dd` or Ventoy) and boot it.
+- VirtualBox 7.1 on Apple Silicon is experimental: its UEFI stack may not boot
+  the arm64 ISO's optical media even though the ISO is valid. Use QEMU/UTM or an
+  Intel host if VirtualBox stops at the EDK II shell.
 - The artwork is original, inspired by Nezha mythology and the visual language
   of the Nezha films. No film assets are used and this project is not affiliated
   with the film productions.

@@ -2,11 +2,59 @@
 set -eu
 
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-work="$repo/.work"
-dist="$repo/dist"
-image="nezha-cyber-os-amd64"
+host_os=$(uname -s)
+host_arch_raw=$(uname -m)
+
+case "$host_arch_raw" in
+    x86_64|amd64)
+        host_arch=amd64
+        ;;
+    arm64|aarch64)
+        host_arch=arm64
+        ;;
+    *)
+        host_arch="$host_arch_raw"
+        ;;
+esac
+
+target_arch=${NEZHA_ARCH:-$host_arch}
+case "$target_arch" in
+    amd64|x86_64)
+        target_arch=amd64
+        ;;
+    arm64|aarch64)
+        target_arch=arm64
+        ;;
+    *)
+        echo "build: unsupported target architecture '$target_arch'" >&2
+        exit 1
+        ;;
+esac
+
+native=no
+if [ "$host_os" = "Linux" ] && [ -f /etc/debian_version ] && [ "$host_arch" = "$target_arch" ]; then
+    native=yes
+fi
+
+if [ "${NEZHA_IN_CONTAINER:-0}" != "1" ] && [ "$native" = "no" ]; then
+    exec "$repo/build/container.sh" "$target_arch"
+fi
+
+if [ "$host_os" != "Linux" ] || [ ! -f /etc/debian_version ]; then
+    echo "build: inside a container but not a Debian environment" >&2
+    exit 1
+fi
+
+if [ "$host_arch" != "$target_arch" ]; then
+    echo "build: cross-architecture native build is not supported ($host_arch -> $target_arch)" >&2
+    exit 1
+fi
 
 if [ "$(id -u)" -ne 0 ]; then
+    if [ "${NEZHA_IN_CONTAINER:-0}" = "1" ]; then
+        echo "build: container build must run as root" >&2
+        exit 1
+    fi
     if command -v sudo >/dev/null 2>&1; then
         exec sudo -E "$0" "$@"
     fi
@@ -14,29 +62,28 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-if [ ! -f /etc/debian_version ]; then
-    echo "build: run this on Debian 13 (trixie) or a matching container" >&2
-    exit 1
-fi
-
 missing=""
-for tool in lb debootstrap mksquashfs xorriso grub-mkimage mcopy; do
+for tool in lb debootstrap mksquashfs xorriso grub-mkimage mcopy mkfs.vfat; do
     command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
     echo "build: missing tools:$missing" >&2
-    echo "build: apt-get install live-build debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools" >&2
+    case "$target_arch" in
+        amd64)
+            echo "build: apt-get install live-build debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools" >&2
+            ;;
+        arm64)
+            echo "build: apt-get install live-build debootstrap squashfs-tools xorriso grub-efi-arm64-bin mtools dosfstools" >&2
+            ;;
+    esac
     exit 1
 fi
 
-case "$(uname -m)" in
-    x86_64|amd64)
-        ;;
-    *)
-        echo "build: this configuration targets amd64; host is $(uname -m)" >&2
-        exit 1
-        ;;
-esac
+work="$repo/.work"
+dist="$repo/dist"
+image="nezha-cyber-os-$target_arch"
+
+echo "==> host: $host_os/$host_arch, target: $target_arch, strategy: native" >&2
 
 echo "==> preparing $work"
 rm -rf -- "$work"
@@ -46,7 +93,7 @@ cp -a "$repo/auto" "$repo/config" "$work/"
 echo "==> configuring live-build"
 (
     cd "$work"
-    ./auto/config
+    NEZHA_ARCH="$target_arch" ./auto/config
 )
 
 echo "==> building image"
@@ -55,9 +102,9 @@ echo "==> building image"
     lb build 2>&1 | tee build.log
 )
 
-shipped=$(find "$work" -maxdepth 1 -name '*.hybrid.iso' -print -quit)
+shipped=$(find "$work" -maxdepth 1 \( -name '*.hybrid.iso' -o -name '*.iso' \) -print | head -n 1)
 if [ -z "$shipped" ] || [ ! -s "$shipped" ]; then
-    echo "build: no hybrid ISO was produced; see $work/build.log" >&2
+    echo "build: no ISO was produced; see $work/build.log" >&2
     exit 1
 fi
 
