@@ -1,0 +1,38 @@
+# Build output
+/.work/
+/dist/
+*.iso
+*.iso.zsync
+*.squashfs
+*.hybrid.iso
+build.log
+*.log
+
+# Local caches
+__pycache__/
+*.pyc
+.DS_Store
+.cache/
+
+# Editors
+.vscode/
+.idea/
+.trae/
+*.swp
+
+# Never publish assistant or editor agent metadata
+AGENTS.md
+CLAUDE.md
+.cursor/
+.cursorrules
+.claude/
+.codex/
+.aider*
+.continue/
+.windsurf/
+.github/copilot-instructions.md
+
+# Runtime secrets and local overrides
+.env
+.env.*
+!.env.example

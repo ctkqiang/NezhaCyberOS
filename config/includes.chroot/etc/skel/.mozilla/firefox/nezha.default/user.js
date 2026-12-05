@@ -1,0 +1,10 @@
+user_pref("browser.uidensity", 1);
+user_pref("ui.systemUsesDarkTheme", 1);
+user_pref("browser.startup.page", 0);
+user_pref("browser.startup.homepage", "about:blank");
+user_pref("network.proxy.type", 0);
+user_pref("network.proxy.socks", "127.0.0.1");
+user_pref("network.proxy.socks_port", 1080);
+user_pref("network.proxy.socks_version", 5);
+user_pref("network.proxy.socks_remote_dns", true);
+user_pref("network.proxy.no_proxies_on", "localhost, 127.0.0.1, ::1");

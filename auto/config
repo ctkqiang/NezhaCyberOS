@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+if [ ! -f config/boot/live.cmdline ]; then
+    echo "auto/config: run from the live-build work tree (config/boot/live.cmdline missing)" >&2
+    exit 1
+fi
+
+BOOT_APPEND=$(cat config/boot/live.cmdline)
+
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architectures amd64 \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --binary-image iso-hybrid \
+    --bootloaders "grub-pc grub-efi" \
+    --bootappend-live "$BOOT_APPEND" \
+    --linux-flavours amd64 \
+    --debian-installer none \
+    --memtest none \
+    --win32-loader false \
+    --initsystem systemd \
+    --initramfs live-boot \
+    --system live \
+    --chroot-filesystem squashfs \
+    --chroot-squashfs-compression-type xz \
+    --compression xz \
+    --apt-recommends false \
+    --checksums sha256 \
+    --iso-application "Nezha Cyber OS" \
+    --iso-preparer "Nezha Cyber OS" \
+    --iso-publisher "Nezha Cyber OS" \
+    --iso-volume "NEZHA_CYBER_OS" \
+    --image-name "nezha-cyber-os" \
+    "$@"

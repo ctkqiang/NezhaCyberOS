@@ -1,0 +1,171 @@
+#!/bin/sh
+set -eu
+
+CONF=/etc/nezha/persist.conf
+[ -r "$CONF" ] && . "$CONF"
+
+LABEL="${NEZHA_PERSIST_LABEL:-NEZHA_PERSIST}"
+MOUNT="${NEZHA_PERSIST_MOUNT:-/persistence}"
+MAPPER="${NEZHA_PERSIST_MAPPER:-nezha-persist}"
+KEYFILE="${NEZHA_PERSIST_KEYFILE:-}"
+
+HOME_DIR="/home/nezha"
+TOOLS_DIR="/opt/nezha/tools"
+
+binds() {
+    printf '%s\n' \
+        "$MOUNT/workspace:$HOME_DIR/workspace" \
+        "$MOUNT/loot:$HOME_DIR/loot" \
+        "$MOUNT/scans:$HOME_DIR/scans" \
+        "$MOUNT/tools:$TOOLS_DIR" \
+        "$MOUNT/keys:$HOME_DIR/.ssh" \
+        "$MOUNT/go:$HOME_DIR/go" \
+        "$MOUNT/browser:$HOME_DIR/.mozilla"
+}
+
+require_root() {
+    if [ "$(id -u)" -ne 0 ]; then
+        echo "nezha-persist: run as root (sudo nezha-persist $1)" >&2
+        exit 1
+    fi
+}
+
+find_device() {
+    blkid -L "$LABEL" -o device 2>/dev/null | head -n 1
+}
+
+source_device() {
+    device="$1"
+    if cryptsetup isLuks "$device" 2>/dev/null; then
+        printf '/dev/mapper/%s\n' "$MAPPER"
+    else
+        printf '%s\n' "$device"
+    fi
+}
+
+is_mounted() {
+    mountpoint -q "$1" 2>/dev/null
+}
+
+ensure_layout() {
+    install -d -m 700 -o 1000 -g 1000 "$MOUNT/workspace" "$MOUNT/loot" "$MOUNT/scans" "$MOUNT/keys" "$MOUNT/go" "$MOUNT/browser"
+    install -d -m 755 -o 1000 -g 1000 "$MOUNT/tools"
+}
+
+mount_volume() {
+    device="$1"
+    encrypted=0
+    if is_mounted "$MOUNT"; then
+        printf 'persistence=mounted\n'
+        return 0
+    fi
+    if cryptsetup isLuks "$device" 2>/dev/null; then
+        encrypted=1
+        if [ -e "/dev/mapper/$MAPPER" ]; then
+            :
+        elif [ -n "$KEYFILE" ] && [ -r "$KEYFILE" ]; then
+            cryptsetup luksOpen --key-file "$KEYFILE" "$device" "$MAPPER"
+        else
+            echo "nezha-persist: volume is locked; run: sudo nezha-persist unlock" >&2
+            return 1
+        fi
+    fi
+
+    source=$(source_device "$device")
+    fstype=$(blkid -s TYPE -o value "$source" 2>/dev/null || true)
+    if [ -z "$fstype" ]; then
+        echo "nezha-persist: no filesystem on $source" >&2
+        return 1
+    fi
+
+    install -d -m 755 "$MOUNT"
+    mount -o nosuid,nodev "$source" "$MOUNT"
+    ensure_layout
+
+    binds | while IFS=: read -r from to; do
+        case "$to" in
+            /opt/nezha/tools)
+                install -d -m 755 "$to"
+                ;;
+            *)
+                install -d -m 700 -o 1000 -g 1000 "$to"
+                ;;
+        esac
+        if ! is_mounted "$to"; then
+            mount --bind -o nosuid,nodev "$from" "$to"
+        fi
+    done
+
+    logger -t nezha-persist "mounted $source at $MOUNT" 2>/dev/null || true
+    printf 'persistence=mounted\n'
+    [ "$encrypted" = "1" ] && printf 'encryption=luks\n'
+}
+
+unmount_volume() {
+    binds | while IFS=: read -r _from to; do
+        if is_mounted "$to"; then
+            umount "$to" || true
+        fi
+    done
+    if is_mounted "$MOUNT"; then
+        umount "$MOUNT" || true
+    fi
+    if [ -e "/dev/mapper/$MAPPER" ]; then
+        cryptsetup close "$MAPPER" || true
+    fi
+    printf 'persistence=absent\n'
+}
+
+status() {
+    device=$(find_device || true)
+    if [ -z "$device" ]; then
+        printf 'persistence=absent\n'
+        printf 'label=%s\n' "$LABEL"
+        return 0
+    fi
+    if is_mounted "$MOUNT"; then
+        printf 'persistence=mounted\n'
+        printf 'device=%s\n' "$(source_device "$device")"
+        printf 'mount=%s\n' "$MOUNT"
+    elif cryptsetup isLuks "$device" 2>/dev/null; then
+        printf 'persistence=locked\n'
+        printf 'device=%s\n' "$device"
+    else
+        printf 'persistence=available\n'
+        printf 'device=%s\n' "$device"
+    fi
+}
+
+case "${1:-status}" in
+    status)
+        status
+        ;;
+    auto)
+        require_root auto
+        [ "${NEZHA_PERSIST_AUTO:-1}" = "1" ] || exit 0
+        device=$(find_device || true)
+        if [ -z "$device" ]; then
+            logger -t nezha-persist "no volume labelled $LABEL" 2>/dev/null || true
+            exit 0
+        fi
+        if cryptsetup isLuks "$device" 2>/dev/null && { [ -z "$KEYFILE" ] || [ ! -r "$KEYFILE" ]; }; then
+            logger -t nezha-persist "volume is locked; waiting for manual unlock" 2>/dev/null || true
+            exit 0
+        fi
+        mount_volume "$device"
+        ;;
+    unlock)
+        require_root unlock
+        device=$(find_device || true)
+        [ -n "$device" ] || { echo "nezha-persist: no volume labelled $LABEL" >&2; exit 1; }
+        mount_volume "$device"
+        ;;
+    lock)
+        require_root lock
+        unmount_volume
+        ;;
+    *)
+        echo "usage: nezha-persist [status|auto|unlock|lock]" >&2
+        exit 2
+        ;;
+esac

@@ -1,0 +1,13 @@
+[Unit]
+Description=Nezha guest smoke test
+ConditionKernelCommandLine=nezha.smoke=1
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nezha-smoke
+TimeoutStartSec=240
+
+[Install]
+WantedBy=multi-user.target

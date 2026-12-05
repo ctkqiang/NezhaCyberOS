@@ -1,0 +1,1 @@
+boot=live components quiet loglevel=3 noeject noswap username=nezha hostname=nezha locales=zh_CN.UTF-8,en_US.UTF-8 keyboard-layouts=us timezone=Asia/Shanghai slab_nomerge page_alloc.shuffle=1 randomize_kstack_offset=on init_on_free=1

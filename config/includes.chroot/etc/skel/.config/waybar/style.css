@@ -1,0 +1,143 @@
+* {
+    font-family: "Noto Sans CJK SC", "JetBrains Mono", monospace;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background: linear-gradient(90deg, rgba(10, 6, 10, 0.94), rgba(26, 10, 14, 0.94) 45%, rgba(10, 6, 10, 0.94));
+    border-bottom: 1px solid rgba(255, 59, 31, 0.45);
+    color: #f3e6d3;
+}
+
+tooltip {
+    background: rgba(10, 7, 10, 0.98);
+    border: 1px solid rgba(255, 59, 31, 0.6);
+    border-radius: 10px;
+    color: #f3e6d3;
+}
+
+tooltip label {
+    padding: 6px 10px;
+}
+
+#custom-logo {
+    margin: 5px 8px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #ff3b1f, #f5c451);
+    color: #10090b;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+#custom-logo:hover {
+    background: linear-gradient(135deg, #f5c451, #ff3b1f);
+}
+
+#workspaces {
+    margin: 5px 2px;
+}
+
+#workspaces button {
+    padding: 0 9px;
+    margin: 0 1px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #a38d80;
+}
+
+#workspaces button:hover {
+    background: rgba(255, 59, 31, 0.16);
+    color: #ffe6d4;
+}
+
+#workspaces button.active {
+    background: linear-gradient(135deg, #ff3b1f, #f5c451);
+    color: #10090b;
+    box-shadow: 0 0 10px rgba(255, 59, 31, 0.55);
+}
+
+#workspaces button.urgent {
+    color: #2de2e6;
+}
+
+#window {
+    margin-left: 10px;
+    color: #cbb6a6;
+    font-size: 12px;
+}
+
+#custom-opsec,
+#network,
+#custom-vpn,
+#custom-tor,
+#cpu,
+#memory,
+#battery,
+#clock {
+    padding: 0 9px;
+    margin: 5px 0;
+}
+
+#custom-opsec.secure {
+    color: #2de2e6;
+}
+
+#custom-opsec.risk {
+    color: #ff3b1f;
+}
+
+#network {
+    color: #2de2e6;
+}
+
+#custom-vpn.on {
+    color: #f5c451;
+}
+
+#custom-tor.on {
+    color: #2de2e6;
+}
+
+#cpu {
+    color: #ff7a18;
+}
+
+#memory {
+    color: #f5c451;
+}
+
+#battery {
+    color: #e8d8c3;
+}
+
+#battery.warning {
+    color: #ffb347;
+}
+
+#battery.critical {
+    color: #ff3b1f;
+}
+
+#clock {
+    color: #f5c451;
+    font-weight: bold;
+}
+
+#tray {
+    margin: 5px 4px;
+}
+
+#custom-power {
+    margin: 5px 4px 5px 10px;
+    padding: 0 8px;
+    border-radius: 7px;
+    color: #ff3b1f;
+}
+
+#custom-power:hover {
+    background: rgba(255, 59, 31, 0.18);
+    color: #ffe6d4;
+}

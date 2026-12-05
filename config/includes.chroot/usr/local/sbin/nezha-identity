@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+CONF=/etc/nezha/opsec.conf
+[ -r "$CONF" ] && . "$CONF"
+
+[ "${NEZHA_RANDOM_HOSTNAME:-1}" = "1" ] || exit 0
+
+hex=$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+name="nz-${hex}"
+
+if command -v hostnamectl >/dev/null 2>&1; then
+    hostnamectl set-hostname "$name" 2>/dev/null || hostname "$name" 2>/dev/null || true
+else
+    hostname "$name" 2>/dev/null || true
+fi
+printf '%s\n' "$name" > /etc/hostname
+
+if grep -q '^127\.0\.1\.1' /etc/hosts 2>/dev/null; then
+    sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$name/" /etc/hosts
+else
+    printf '127.0.1.1\t%s\n' "$name" >> /etc/hosts
+fi
+
+logger -t nezha-identity "hostname rotated to $name" 2>/dev/null || true

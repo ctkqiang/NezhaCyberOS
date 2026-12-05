@@ -1,0 +1,11 @@
+[Unit]
+Description=Nezha Bluetooth privacy policy
+After=dbus.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nezha-bluetooth
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+
+export DEBIAN_FRONTEND=noninteractive
+
+if ! id nezha >/dev/null 2>&1; then
+    useradd -m -u 1000 -s /usr/bin/zsh -c "Nezha Operator" nezha
+fi
+
+for group in sudo audio video render plugdev netdev input; do
+    if getent group "$group" >/dev/null 2>&1; then
+        usermod -aG "$group" nezha
+    fi
+done
+
+printf '%s\n' 'nezha:nezha' | chpasswd
+passwd -l root >/dev/null 2>&1 || true
+
+cp -a /etc/skel/. /home/nezha/
+install -d -m 700 -o 1000 -g 1000 \
+    /home/nezha/workspace \
+    /home/nezha/loot \
+    /home/nezha/scans \
+    /home/nezha/Pictures \
+    /home/nezha/Pictures/nezha \
+    /home/nezha/.ssh \
+    /home/nezha/go \
+    /home/nezha/.cache
+install -d -m 755 -o 0 -g 0 /opt/nezha/tools
+chown -R 1000:1000 /home/nezha
+chmod 700 /home/nezha /home/nezha/.ssh
+
+chmod 755 /usr/local/bin/nezha-* /usr/local/sbin/nezha-* 2>/dev/null || true
+chmod 755 /usr/local/bin/firefox-esr /usr/local/sbin/nezha-smoke
+
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id
+ln -s /etc/machine-id /var/lib/dbus/machine-id

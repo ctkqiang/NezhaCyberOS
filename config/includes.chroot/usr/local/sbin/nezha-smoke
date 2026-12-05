@@ -1,0 +1,258 @@
+#!/bin/sh
+set -u
+
+LOG=/run/nezha-smoke.log
+PASS=0
+FAIL=0
+
+mkdir -p /run
+: > "$LOG"
+
+say() {
+    printf 'NEZHA-SMOKE: %s\n' "$*" >> "$LOG"
+    if [ -w /dev/ttyS0 ]; then
+        printf 'NEZHA-SMOKE: %s\n' "$*" >> /dev/ttyS0
+    fi
+}
+
+pass() {
+    PASS=$((PASS + 1))
+    say "PASS $1"
+}
+
+fail() {
+    FAIL=$((FAIL + 1))
+    say "FAIL $1 :: $2"
+}
+
+wait_hypr() {
+    i=0
+    while [ "$i" -lt 45 ]; do
+        sig=$(find /run/user/1000/hypr -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -n 1)
+        if [ -n "${sig:-}" ]; then
+            basename "$sig"
+            return 0
+        fi
+        sleep 2
+        i=$((i + 1))
+    done
+    return 1
+}
+
+say "START host=$(hostname 2>/dev/null) utc=$(date -u +%FT%TZ)"
+
+root_fs=$(findmnt -no FSTYPE / 2>/dev/null || true)
+root_opts=$(findmnt -no OPTIONS / 2>/dev/null || true)
+lower=$(printf '%s\n' "$root_opts" | tr ',' '\n' | sed -n 's/^lowerdir=//p' | cut -d: -f1)
+upper=$(printf '%s\n' "$root_opts" | tr ',' '\n' | sed -n 's/^upperdir=//p' | cut -d: -f1)
+lower_fs=$(findmnt -no FSTYPE --target "${lower:-/}" 2>/dev/null || true)
+lower_opts=$(findmnt -no OPTIONS --target "${lower:-/}" 2>/dev/null || true)
+upper_fs=$(findmnt -no FSTYPE --target "${upper:-/}" 2>/dev/null || true)
+
+if [ "$root_fs" = "overlay" ] &&
+    [ "$lower_fs" = "squashfs" ] &&
+    printf '%s' "$lower_opts" | grep -Eq '(^|,)ro(,|$)' &&
+    [ "$upper_fs" = "tmpfs" ]; then
+    pass "immutable-root"
+else
+    fail "immutable-root" "root=$root_fs lower_fs=$lower_fs lower_opts=$lower_opts upper_fs=$upper_fs"
+fi
+say "INFO immutable lower=${lower:-none} upper=${upper:-none}"
+
+default_lang=$(sed -n 's/^LANG=//p' /etc/default/locale 2>/dev/null | head -n 1)
+if [ "$default_lang" = "zh_CN.UTF-8" ] && locale -a 2>/dev/null | grep -qi '^zh_CN\.utf'; then
+    pass "locale-zh"
+else
+    fail "locale-zh" "default_lang=${default_lang:-none}"
+fi
+
+if fc-list :lang=zh 2>/dev/null | grep -q .; then
+    pass "cjk-fonts"
+else
+    fail "cjk-fonts" "fc-list returned no zh fonts"
+fi
+
+if command -v fcitx5 >/dev/null 2>&1; then
+    pass "fcitx5"
+else
+    fail "fcitx5" "binary missing"
+fi
+
+missing=""
+for binary in go rustc cargo python3 ruby vim zsh firefox-esr pcmanfm mpv foot waybar fuzzel Hyprland hyprctl hyprlock hypridle; do
+    command -v "$binary" >/dev/null 2>&1 || missing="$missing $binary"
+done
+if [ -z "$missing" ]; then
+    pass "toolchain-and-desktop-binaries"
+else
+    fail "toolchain-and-desktop-binaries" "missing:$missing"
+fi
+
+shell=$(getent passwd nezha 2>/dev/null | cut -d: -f7)
+if [ "$shell" = "/usr/bin/zsh" ]; then
+    pass "default-shell-zsh"
+else
+    fail "default-shell-zsh" "shell=${shell:-none}"
+fi
+
+if [ ! -d /run/user/1000 ]; then
+    install -d -m 700 -o 1000 -g 1000 /run/user/1000
+fi
+
+verify_log=/run/nezha-hyprland-verify.log
+if runuser -u nezha -- env HOME=/home/nezha XDG_RUNTIME_DIR=/run/user/1000 \
+    Hyprland --verify-config --config /home/nezha/.config/hypr/hyprland.conf \
+    >"$verify_log" 2>&1; then
+    pass "hyprland-config"
+else
+    detail=$(tail -n 3 "$verify_log" 2>/dev/null | tr '\n' ' ')
+    fail "hyprland-config" "${detail:-no output}"
+fi
+
+sig=$(wait_hypr || true)
+if [ -n "${sig:-}" ] &&
+    runuser -u nezha -- env HOME=/home/nezha XDG_RUNTIME_DIR=/run/user/1000 \
+        HYPRLAND_INSTANCE_SIGNATURE="$sig" hyprctl -j version >/run/nezha-hyprctl.json 2>/dev/null; then
+    pass "hyprland-session"
+else
+    fail "hyprland-session" "compositor socket did not appear"
+fi
+
+waybar=false
+i=0
+while [ "$i" -lt 15 ]; do
+    if pgrep -u nezha -x waybar >/dev/null 2>&1; then
+        waybar=true
+        break
+    fi
+    sleep 1
+    i=$((i + 1))
+done
+if [ "$waybar" = "true" ]; then
+    pass "waybar-running"
+else
+    fail "waybar-running" "waybar process not found"
+fi
+
+iface=$(ip route show default 2>/dev/null | awk '{print $5; exit}')
+if [ -z "${iface:-}" ]; then
+    iface=$(ls /sys/class/net 2>/dev/null | grep -v '^lo$' | head -n 1)
+fi
+
+if [ -n "${iface:-}" ] && grep -qs 'cloned-mac-address=random' /etc/NetworkManager/conf.d/99-nezha-anonymity.conf; then
+    pass "mac-random-policy"
+else
+    fail "mac-random-policy" "policy or interface missing"
+fi
+
+mac_state="no-interface"
+if [ -n "${iface:-}" ]; then
+    current_mac=$(cat "/sys/class/net/$iface/address" 2>/dev/null || true)
+    permanent_mac=$(ip -o link show dev "$iface" 2>/dev/null | sed -n 's/.*permaddr \([^ ]*\).*/\1/p')
+    if [ -z "$permanent_mac" ] && command -v ethtool >/dev/null 2>&1; then
+        permanent_mac=$(ethtool -P "$iface" 2>/dev/null | awk '{print $3}')
+    fi
+    assign_type=$(cat "/sys/class/net/$iface/addr_assign_type" 2>/dev/null || true)
+    if [ -n "$permanent_mac" ] && [ "$current_mac" != "$permanent_mac" ]; then
+        mac_state="randomized"
+    elif [ -n "$assign_type" ] && [ "$assign_type" != "0" ]; then
+        mac_state="randomized"
+    else
+        mac_state="permanent"
+    fi
+    say "INFO mac iface=$iface current=$current_mac permanent=${permanent_mac:-unknown} assign=${assign_type:-unknown}"
+fi
+if [ "$mac_state" = "randomized" ]; then
+    pass "mac-randomized"
+else
+    fail "mac-randomized" "state=$mac_state"
+fi
+
+hostname_now=$(hostname 2>/dev/null || true)
+case "$hostname_now" in
+    nz-*) pass "hostname-randomized" ;;
+    *) fail "hostname-randomized" "hostname=$hostname_now" ;;
+esac
+
+if systemctl is-active --quiet nftables 2>/dev/null &&
+    nft list ruleset 2>/dev/null | grep -q 'policy drop'; then
+    pass "firewall-default-deny"
+else
+    fail "firewall-default-deny" "nftables inactive or no drop policy"
+fi
+
+if systemctl is-active --quiet systemd-resolved 2>/dev/null &&
+    grep -qs '^DNSOverTLS=yes' /etc/systemd/resolved.conf.d/nezha.conf; then
+    pass "dns-over-tls"
+else
+    fail "dns-over-tls" "resolved inactive or DoT missing"
+fi
+
+if systemctl is-enabled --quiet nezha-persist.service 2>/dev/null; then
+    pass "persistence-unit-enabled"
+else
+    fail "persistence-unit-enabled" "unit not enabled"
+fi
+
+persist_state=$(/usr/local/sbin/nezha-persist status 2>/dev/null | sed -n '1p')
+case "$persist_state" in
+    persistence=absent|persistence=available|persistence=locked|persistence=mounted)
+        pass "persistence-status"
+        ;;
+    *)
+        fail "persistence-status" "state=${persist_state:-empty}"
+        ;;
+esac
+say "INFO $persist_state"
+
+if [ -s /etc/firefox-esr/policies/policies.json ] &&
+    [ -s /etc/firefox/policies/policies.json ] &&
+    [ -s /home/nezha/.mozilla/firefox/nezha.default/user.js ]; then
+    pass "firefox-hardening"
+else
+    fail "firefox-hardening" "policies or profile missing"
+fi
+
+if runuser -u nezha -- env HOME=/home/nezha /usr/bin/firefox-esr --version >/dev/null 2>&1; then
+    pass "firefox-binary"
+else
+    fail "firefox-binary" "version check failed"
+fi
+
+if [ -x /usr/local/bin/firefox-esr ] && [ -r /etc/nezha/timezones ]; then
+    pass "firefox-timezone-wrapper"
+else
+    fail "firefox-timezone-wrapper" "wrapper or timezone list missing"
+fi
+
+if [ -n "$(ls -A /sys/class/bluetooth 2>/dev/null)" ]; then
+    if rfkill list bluetooth 2>/dev/null | grep -q 'Soft blocked: yes'; then
+        pass "bluetooth-blocked"
+    else
+        fail "bluetooth-blocked" "adapter present but radio enabled"
+    fi
+else
+    pass "bluetooth-absent"
+fi
+
+if command -v ss >/dev/null 2>&1 && ss -H -ltn 'sport = :22' 2>/dev/null | grep -q .; then
+    fail "no-ssh-listener" "port 22 is listening"
+else
+    pass "no-ssh-listener"
+fi
+
+if grep -Eq '^[0-9a-f]{32}$' /etc/machine-id 2>/dev/null; then
+    pass "machine-id"
+else
+    fail "machine-id" "machine-id is empty or invalid"
+fi
+
+say "INFO summary pass=$PASS fail=$FAIL"
+if [ "$FAIL" -eq 0 ]; then
+    say "RESULT PASS"
+else
+    say "RESULT FAIL"
+fi
+
+sync
+systemctl poweroff --force --no-wall 2>/dev/null || poweroff -f 2>/dev/null || true

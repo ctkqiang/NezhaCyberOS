@@ -1,0 +1,172 @@
+#!/bin/sh
+set -u
+
+CONF=/etc/nezha/opsec.conf
+[ -r "$CONF" ] && . "$CONF"
+
+waybar_json() {
+    jq -cn --arg text "$1" --arg tooltip "$2" --arg class "$3" \
+        '{text: $text, tooltip: $tooltip, class: $class}'
+}
+
+primary_iface() {
+    dev=$(ip route show default 2>/dev/null | awk '{print $5; exit}')
+    if [ -z "${dev:-}" ]; then
+        dev=$(ls /sys/class/net 2>/dev/null | grep -v '^lo$' | head -n 1)
+    fi
+    printf '%s\n' "${dev:-}"
+}
+
+mac_randomized() {
+    grep -qs 'cloned-mac-address=random' /etc/NetworkManager/conf.d/99-nezha-anonymity.conf
+}
+
+firewall_active() {
+    systemctl is-active --quiet nftables 2>/dev/null
+}
+
+dns_hardened() {
+    systemctl is-active --quiet systemd-resolved 2>/dev/null &&
+        grep -qs '^DNSOverTLS=yes' /etc/systemd/resolved.conf.d/nezha.conf
+}
+
+bluetooth_blocked() {
+    if [ -d /sys/class/bluetooth ] && [ -n "$(ls -A /sys/class/bluetooth 2>/dev/null)" ]; then
+        rfkill list bluetooth 2>/dev/null | grep -q 'Soft blocked: yes'
+    else
+        return 0
+    fi
+}
+
+hostname_rotated() {
+    case "$(hostname 2>/dev/null)" in
+        nz-*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+opsec() {
+    ok=1
+    tooltip=""
+
+    if firewall_active; then
+        tooltip="${tooltip}防火墙 default-deny  ✓\n"
+    else
+        ok=0
+        tooltip="${tooltip}防火墙 default-deny  ✗\n"
+    fi
+    if mac_randomized; then
+        tooltip="${tooltip}MAC 每次连接轮换  ✓\n"
+    else
+        ok=0
+        tooltip="${tooltip}MAC 轮换配置缺失  ✗\n"
+    fi
+    if hostname_rotated; then
+        tooltip="${tooltip}主机名已随机化  ✓\n"
+    else
+        ok=0
+        tooltip="${tooltip}主机名未随机化  ✗\n"
+    fi
+    if dns_hardened; then
+        tooltip="${tooltip}DNS-over-TLS  ✓\n"
+    else
+        ok=0
+        tooltip="${tooltip}DNS-over-TLS 未启用  ✗\n"
+    fi
+    if bluetooth_blocked; then
+        tooltip="${tooltip}蓝牙 radio 关闭  ✓"
+    else
+        ok=0
+        tooltip="${tooltip}蓝牙 radio 开启  ✗"
+    fi
+
+    if [ "$ok" -eq 1 ]; then
+        waybar_json "守" "$tooltip" "secure"
+    else
+        waybar_json "险" "$tooltip" "risk"
+    fi
+}
+
+vpn() {
+    found=""
+    for dev in $(ip -o link show up 2>/dev/null | awk -F': ' '{print $2}' | cut -d@ -f1); do
+        case "$dev" in
+            wg*|tun*|tap*|tailscale*|proton*|ppp*)
+                found="$dev"
+                break
+                ;;
+        esac
+    done
+
+    if [ -n "$found" ]; then
+        addr=$(ip -4 -o addr show dev "$found" 2>/dev/null | awk '{print $4}' | head -n 1)
+        waybar_json "VPN" "隧道在线：${found}\n${addr}" "on"
+    else
+        waybar_json "" "无 VPN 隧道" "off"
+    fi
+}
+
+tor() {
+    if command -v ss >/dev/null 2>&1 && ss -H -ltn 'sport = :9050' 2>/dev/null | grep -q .; then
+        waybar_json "TOR" "Tor SOCKS5 正在监听 127.0.0.1:9050" "on"
+    else
+        waybar_json "" "Tor 未运行" "off"
+    fi
+}
+
+human() {
+    iface=$(primary_iface)
+    current_mac=""
+    permanent_mac=""
+    if [ -n "$iface" ]; then
+        current_mac=$(cat "/sys/class/net/$iface/address" 2>/dev/null || true)
+        permanent_mac=$(ip -o link show dev "$iface" 2>/dev/null | sed -n 's/.*permaddr \([^ ]*\).*/\1/p')
+    fi
+
+    printf '哪吒网络安全 · Nezha Cyber OS\n\n'
+    printf '身份 identity\n'
+    printf '  hostname     %s\n' "$(hostname 2>/dev/null || true)"
+    printf '  machine-id   %s…\n' "$(cut -c1-8 /etc/machine-id 2>/dev/null || true)"
+    printf '  locale       %s\n' "$(sed -n 's/^LANG=//p' /etc/default/locale 2>/dev/null | head -n 1)"
+    printf '\n网络 network\n'
+    if [ -n "$iface" ]; then
+        printf '  interface    %s\n' "$iface"
+        printf '  MAC          %s\n' "$current_mac"
+        if [ -n "$permanent_mac" ]; then
+            printf '  permanent    %s\n' "$permanent_mac"
+        fi
+    else
+        printf '  interface    none\n'
+    fi
+    printf '  MAC policy   %s\n' "$(mac_randomized && printf 'random per activation' || printf 'not configured')"
+    printf '  DNS          %s\n' "$(dns_hardened && printf 'systemd-resolved + DoT' || printf 'degraded')"
+    printf '  VPN          %s\n' "$(vpn | jq -r '.text // empty')"
+    printf '  firewall     %s\n' "$(firewall_active && printf 'nftables default-deny inbound' || printf 'inactive')"
+    printf '\n隐私 privacy\n'
+    printf '  bluetooth    %s\n' "$(bluetooth_blocked && printf 'radio blocked' || printf 'radio enabled')"
+    printf '  geolocation  denied in Firefox; timezone randomized per launch\n'
+    printf '  browser      WebRTC, WebGL, sensors and battery APIs disabled\n'
+    printf '\n持久化 persistence\n'
+    /usr/local/sbin/nezha-persist status 2>/dev/null | sed 's/^/  /'
+}
+
+case "${1:-}" in
+    ""|status)
+        human
+        ;;
+    --waybar)
+        case "${2:-}" in
+            opsec) opsec ;;
+            vpn) vpn ;;
+            tor) tor ;;
+            *)
+                echo "usage: nezha-status --waybar [opsec|vpn|tor]" >&2
+                exit 2
+                ;;
+        esac
+        ;;
+    *)
+        echo "usage: nezha-status [--waybar opsec|vpn|tor]" >&2
+        exit 2
+        ;;
+esac

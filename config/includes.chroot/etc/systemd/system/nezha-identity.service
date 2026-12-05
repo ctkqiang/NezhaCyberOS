@@ -1,0 +1,12 @@
+[Unit]
+Description=Nezha random identity
+After=dbus.service local-fs.target
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nezha-identity
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

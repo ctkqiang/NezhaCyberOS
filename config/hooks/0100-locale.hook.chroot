@@ -1,0 +1,34 @@
+#!/bin/sh
+set -eu
+
+export DEBIAN_FRONTEND=noninteractive
+
+printf '%s\n' \
+    'en_US.UTF-8 UTF-8' \
+    'zh_CN.UTF-8 UTF-8' > /etc/locale.gen
+locale-gen
+
+cat > /etc/default/locale <<'LOCALE'
+LANG=zh_CN.UTF-8
+LANGUAGE=zh_CN:en_US:en
+LC_MESSAGES=zh_CN.UTF-8
+LOCALE
+
+cat > /etc/locale.conf <<'LOCALECONF'
+LANG=zh_CN.UTF-8
+LANGUAGE=zh_CN:en_US:en
+LC_MESSAGES=zh_CN.UTF-8
+LOCALECONF
+
+cat > /etc/default/keyboard <<'KEYBOARD'
+XKBMODEL="pc105"
+XKBLAYOUT="us"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+KEYBOARD
+
+ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+printf '%s\n' 'Asia/Shanghai' > /etc/timezone
+
+fc-cache -f >/dev/null 2>&1 || true

@@ -1,0 +1,57 @@
+#!/bin/sh
+set -eu
+
+CONF=/etc/nezha/opsec.conf
+[ -r "$CONF" ] && . "$CONF"
+
+mode="${NEZHA_BLUETOOTH:-off}"
+rotate="${NEZHA_BLUETOOTH_ROTATE:-1}"
+
+if ! command -v rfkill >/dev/null 2>&1; then
+    exit 0
+fi
+
+case "$mode" in
+    off)
+        rfkill block bluetooth 2>/dev/null || true
+        logger -t nezha-bluetooth "radio blocked" 2>/dev/null || true
+        exit 0
+        ;;
+    on) ;;
+    *)
+        echo "nezha-bluetooth: invalid NEZHA_BLUETOOTH=$mode" >&2
+        exit 1
+        ;;
+esac
+
+rfkill unblock bluetooth 2>/dev/null || true
+systemctl start bluetooth.service 2>/dev/null || true
+
+[ "$rotate" = "1" ] || exit 0
+
+adapter=""
+for index in 0 1 2 3; do
+    if [ -e "/sys/class/bluetooth/hci$index" ]; then
+        adapter="$index"
+        break
+    fi
+done
+
+[ -n "$adapter" ] || exit 0
+
+hex=$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+first=$(printf '%s' "$hex" | cut -c1-2)
+first=$(( (0x$first | 0x02) & 0xfe ))
+first=$(printf '%02x' "$first")
+mac=$(printf '%s' "$hex" | sed 's/../&:/g; s/:$//')
+mac="$first${mac#??}"
+
+if command -v btmgmt >/dev/null 2>&1; then
+    btmgmt -i "$adapter" power off >/dev/null 2>&1 || true
+    if btmgmt -i "$adapter" public-addr "$mac" >/dev/null 2>&1; then
+        logger -t nezha-bluetooth "controller $adapter address rotated" 2>/dev/null || true
+    else
+        logger -t nezha-bluetooth "controller $adapter rejected public-addr" 2>/dev/null || true
+    fi
+    btmgmt -i "$adapter" power on >/dev/null 2>&1 || true
+fi

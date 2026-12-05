@@ -1,0 +1,12 @@
+PRETTY_NAME="哪吒网络安全 Nezha Cyber OS"
+NAME="Nezha Cyber OS"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_CODENAME=trixie
+ID=nezha
+ID_LIKE=debian
+HOME_URL="https://github.com/ctkqiang/NezhaCyberOS"
+DOCUMENTATION_URL="https://ctkqiang.github.io/NezhaCyberOS/"
+SUPPORT_URL="https://github.com/ctkqiang/NezhaCyberOS/issues"
+BUG_REPORT_URL="https://github.com/ctkqiang/NezhaCyberOS/issues"

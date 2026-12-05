@@ -1,0 +1,4 @@
+Explanation: Hyprland and the ABI-matched Hyprland libraries come from trixie-backports.
+Package: hyprland hyprland-guiutils hyprland-qtutils hyprland-backgrounds hyprland-protocols hypridle hyprlock hyprpaper hyprpicker hyprlauncher hyprpolkitagent hyprshutdown hyprsunset hyprwayland-scanner hyprwire-scanner xdg-desktop-portal-hyprland libaquamarine10 libaquamarine13 libaquamarine14 libaquamarine15 libhyprcursor0 libhyprgraphics4 libhyprlang2 libhyprtoolkit5 libhyprutils10 libhyprutils12 libhyprutils13 libhyprwire3 libxkbcommon0 libxkbcommon-x11-0 libxkbregistry0
+Pin: release n=trixie-backports
+Pin-Priority: 500

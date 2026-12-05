@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+choice=$(printf '%s\n' \
+    '锁定 · Lock' \
+    '注销 · Logout' \
+    '挂起 · Suspend' \
+    '重启 · Restart' \
+    '关机 · Shutdown' |
+    fuzzel --dmenu --prompt '哪吒 ❯ ' --width 26 --lines 5) || exit 0
+
+case "$choice" in
+    '锁定 · Lock')
+        exec hyprlock
+        ;;
+    '注销 · Logout')
+        exec hyprctl dispatch exit
+        ;;
+    '挂起 · Suspend')
+        exec systemctl suspend
+        ;;
+    '重启 · Restart')
+        exec systemctl reboot
+        ;;
+    '关机 · Shutdown')
+        exec systemctl poweroff
+        ;;
+esac

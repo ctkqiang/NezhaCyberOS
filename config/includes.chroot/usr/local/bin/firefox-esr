@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+[ -r /etc/nezha/opsec.conf ] && . /etc/nezha/opsec.conf
+
+real="/usr/bin/firefox-esr"
+if [ ! -x "$real" ]; then
+    echo "firefox-esr: /usr/bin/firefox-esr not found" >&2
+    exit 1
+fi
+
+if [ "${NEZHA_FIREFOX_RANDOM_TZ:-1}" = "1" ] && [ -r /etc/nezha/timezones ]; then
+    TZ=$(shuf -n 1 /etc/nezha/timezones 2>/dev/null || sed -n '1p' /etc/nezha/timezones)
+    export TZ
+fi
+
+export MOZ_ENABLE_WAYLAND=1
+exec "$real" "$@"

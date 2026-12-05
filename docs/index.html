@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>哪吒网络安全 · Nezha Cyber OS</title>
+  <meta name="description" content="哪吒网络安全 Nezha Cyber OS：一个中文优先、只读核心、默认隐身的 Debian live 安全研究工作台。Hyprland、Wayland、zsh、Go / Rust / Python / Ruby，预装零攻击套件。">
+  <meta name="theme-color" content="#07050a">
+  <meta property="og:title" content="哪吒网络安全 · Nezha Cyber OS">
+  <meta property="og:description" content="业火为甲，莲花为刃。只读核心、默认隐身、中文优先的 Debian live 安全研究工作台。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://ctkqiang.github.io/NezhaCyberOS/assets/nezha-hero.jpg">
+  <link rel="icon" href="assets/nezha-mark.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="assets/nezha-hero.webp">
+  <link rel="stylesheet" href="assets/site.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body>
+  <a class="skip" href="#main">跳到内容 / Skip to content</a>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <div class="nav-inner wrap">
+      <a class="brand" href="#top" aria-label="哪吒网络安全 Nezha Cyber OS 首页">
+        <img class="brand-mark" src="assets/nezha-mark.svg" alt="">
+        <span class="brand-text">
+          <strong>哪吒网络安全</strong>
+          <small>NEZHA CYBER OS</small>
+        </span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="主导航">
+        <a href="#philosophy">理念 <span>Ethos</span></a>
+        <a href="#privacy">隐私 <span>Opsec</span></a>
+        <a href="#interface">界面 <span>Interface</span></a>
+        <a href="#stack">栈 <span>Stack</span></a>
+        <a href="#build">构建 <span>Build</span></a>
+        <a class="nav-github" href="https://github.com/ctkqiang/NezhaCyberOS" target="_blank" rel="noreferrer noopener">源码 <span>GitHub ↗</span></a>
+      </nav>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="打开导航">
+        <span></span><span></span>
+      </button>
+    </div>
+    <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress"></span></div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-veil" aria-hidden="true"></div>
+      <canvas class="embers" id="embers" aria-hidden="true"></canvas>
+
+      <div class="hero-inner wrap">
+        <div class="hero-copy">
+          <p class="eyebrow hero-eyebrow"><span class="pulse-dot"></span> DEBIAN 13 · IMMUTABLE · WAYLAND</p>
+          <h1 class="hero-title" aria-label="哪吒网络安全 Nezha Cyber OS">
+            <span class="title-cn">哪吒</span>
+            <span class="title-sub">网络安全</span>
+            <span class="title-en">NEZHA <i>CYBER</i> OS</span>
+          </h1>
+          <p class="hero-tagline">业火为甲，莲花为刃。</p>
+          <p class="hero-lead">
+            一个为安全研究员而生的中文优先 Debian live 系统：只读核心、默认隐身、
+            没有多余的守护进程，也没有替你做决定的攻击套件。火焰点亮工作台，
+            剩下的交给你的代码。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#build">
+              <span>开始构建</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#privacy">看看隐私设计</a>
+            <a class="btn btn-text" href="https://github.com/ctkqiang/NezhaCyberOS" target="_blank" rel="noreferrer noopener">GitHub ↗</a>
+          </div>
+          <ul class="hero-chips" aria-label="系统特性">
+            <li><span>中</span> zh_CN 默认</li>
+            <li><span>只</span> 只读 squashfs</li>
+            <li><span>隐</span> 默认拒绝入站</li>
+            <li><span>钥</span> LUKS 持久化</li>
+          </ul>
+        </div>
+
+        <div class="hero-sigil" aria-hidden="true">
+          <div class="sigil-orbit orbit-a"></div>
+          <div class="sigil-orbit orbit-b"></div>
+          <div class="sigil-orbit orbit-c"></div>
+          <img class="sigil-mark" src="assets/nezha-mark.svg" alt="">
+          <span class="sigil-note note-a">MAC 每次连线轮换</span>
+          <span class="sigil-note note-b">DNS over TLS</span>
+          <span class="sigil-note note-c">nftables · default drop</span>
+          <span class="sigil-caption">风火轮 / WIND-FIRE WHEEL</span>
+        </div>
+      </div>
+
+      <div class="hero-foot wrap">
+        <div class="hero-metrics" aria-label="关键指标">
+          <div><strong>2</strong><span>locales<br>zh · en</span></div>
+          <div><strong>0</strong><span>预装攻击套件<br>your tools later</span></div>
+          <div><strong>1</strong><span>Wayland 合成器<br>Hyprland</span></div>
+          <div><strong>∞</strong><span>次重启后<br>镜像仍然干净</span></div>
+        </div>
+        <a class="scroll-cue" href="#philosophy" aria-label="向下滚动">
+          <span>向下</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>IMMUTABLE ROOT</span><i>火</i><span>DEFAULT-DENY INBOUND</span><i>莲</i><span>MAC ROTATION</span><i>火</i><span>DNS OVER TLS</span><i>莲</i><span>ZERO TELEMETRY</span><i>火</i><span>LUKS PERSISTENCE</span><i>莲</i><span>ZH-CN FIRST</span><i>火</i><span>WAYLAND ONLY</span><i>莲</i><span>NO TOOL BUNDLE</span><i>火</i><span>QEMU SMOKE TEST</span><i>莲</i>
+        <span>IMMUTABLE ROOT</span><i>火</i><span>DEFAULT-DENY INBOUND</span><i>莲</i><span>MAC ROTATION</span><i>火</i><span>DNS OVER TLS</span><i>莲</i><span>ZERO TELEMETRY</span><i>火</i><span>LUKS PERSISTENCE</span><i>莲</i><span>ZH-CN FIRST</span><i>火</i><span>WAYLAND ONLY</span><i>莲</i><span>NO TOOL BUNDLE</span><i>火</i><span>QEMU SMOKE TEST</span><i>莲</i>
+      </div>
+    </div>
+
+    <section class="section philosophy" id="philosophy">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <div class="seal" aria-hidden="true">壹</div>
+          <div>
+            <p class="eyebrow">PHILOSOPHY / 业火</p>
+            <h2>轻，是安全的一部分。</h2>
+            <p class="section-intro">
+              不是再做一个庞大的攻击发行版，而是把 Debian 削到只剩骨架，
+              再把骨架打磨到愿意每天使用。系统不替你带刀，系统只保证刀不会钝。
+            </p>
+          </div>
+        </header>
+
+        <div class="feature-grid">
+          <article class="feature-card reveal spotlight">
+            <div class="feature-top">
+              <span class="feature-no">01</span>
+              <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M24 5 39 12v11c0 10-6.5 16.5-15 20-8.5-3.5-15-10-15-20V12Z"/>
+                <path d="M15 24h18M24 15v18"/>
+              </svg>
+            </div>
+            <h3>只读核心</h3>
+            <p class="feature-en">Immutable by construction</p>
+            <p>squashfs 作为只读下层，tmpfs overlay 承担所有写入。重启即归零，恶意软件没有地方扎根，误删的配置文件也不会让下次启动变成灾难。</p>
+            <ul class="feature-list">
+              <li>根文件系统不可变</li>
+              <li>QEMU 冒烟测试检查下层 ro</li>
+              <li>没有持久化也能完整工作</li>
+            </ul>
+          </article>
+
+          <article class="feature-card reveal spotlight">
+            <div class="feature-top">
+              <span class="feature-no">02</span>
+              <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M24 4c4 9 13 14 13 25 0 9-5.8 15-13 15s-13-6-13-15C11 18 20 13 24 4Z"/>
+                <path d="M24 21c1.8 4 6 6.5 6 12 0 4-2.6 7-6 7s-6-3-6-7c0-5.5 4.2-8 6-12Z"/>
+              </svg>
+            </div>
+            <h3>莲花持久</h3>
+            <p class="feature-en">Persistence with a key</p>
+            <p>工作区、loot、扫描结果、SSH 密钥、Go 工具、浏览器配置都可以放进一块 LUKS 分区。解锁时它才存在，锁上后它只是一串密文。</p>
+            <ul class="feature-list">
+              <li>LUKS 加密卷，按需挂载</li>
+              <li>只写业务数据，不碰系统</li>
+              <li>你的工具放在 /opt/nezha/tools</li>
+            </ul>
+          </article>
+
+          <article class="feature-card reveal spotlight">
+            <div class="feature-top">
+              <span class="feature-no">03</span>
+              <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M16 16 6 24l10 8M32 16l10 8-10 8M28 8 20 40"/>
+              </svg>
+            </div>
+            <h3>你的工具，你的规则</h3>
+            <p class="feature-en">Your tooling, not ours</p>
+            <p>镜像里没有一整套替你选好的攻击工具。Go、Rust、Python、Ruby、构建链和网络基础工具已经就位，NeZha 的专属工具集留给你自己装、自己签、自己守。</p>
+            <ul class="feature-list">
+              <li>Go / Rust / Python / Ruby 预装</li>
+              <li>不依赖 Homebrew 等第二包管理器</li>
+              <li>工具数据可跨重启保留</li>
+            </ul>
+          </article>
+        </div>
+
+        <blockquote class="quote reveal">
+          <p>“命由己造，网由我守。”</p>
+          <footer>— 哪吒网络安全 · 设计箴言</footer>
+        </blockquote>
+      </div>
+    </section>
+
+    <section class="section privacy" id="privacy">
+      <div class="wrap privacy-inner">
+        <header class="section-head reveal">
+          <div class="seal" aria-hidden="true">贰</div>
+          <div>
+            <p class="eyebrow">OPSEC / 隐身</p>
+            <h2>先隐身，再出手。</h2>
+            <p class="section-intro">
+              默认不是“可配置成安全”，而是出厂就已经收紧。每一层都要能解释清楚：
+              它收集什么、泄露什么、什么时候失效。
+            </p>
+          </div>
+        </header>
+
+        <div class="privacy-layout">
+          <div class="privacy-grid">
+            <article class="privacy-card reveal">
+              <span class="privacy-status">ON</span>
+              <h3>身份</h3>
+              <p>启动时生成随机主机名 <code>nz-xxxxxxxxxxxx</code>，machine-id 每次启动重新生成；DHCP 不发送主机名。</p>
+            </article>
+            <article class="privacy-card reveal">
+              <span class="privacy-status">ON</span>
+              <h3>链路标识</h3>
+              <p>NetworkManager 在每次 Wi-Fi / 以太网激活时克隆随机 MAC，扫描也使用随机地址。</p>
+            </article>
+            <article class="privacy-card reveal">
+              <span class="privacy-status">ON</span>
+              <h3>DNS</h3>
+              <p>systemd-resolved 强制 DNS-over-TLS，使用 Cloudflare / Quad9 的验证型解析；LLMNR 与 mDNS 关闭。</p>
+            </article>
+            <article class="privacy-card reveal">
+              <span class="privacy-status">ON</span>
+              <h3>边界</h3>
+              <p>nftables 默认拒绝入站，只放行 DHCP 与必要的 ICMPv6；没有 SSH 服务，没有意外监听端口。</p>
+            </article>
+            <article class="privacy-card reveal">
+              <span class="privacy-status">ON</span>
+              <h3>位置</h3>
+              <p>精确地理位置一律拒绝；Firefox 启动时时区随机。我们不做假坐标——假坐标本身才是新的指纹。</p>
+            </article>
+            <article class="privacy-card reveal">
+              <span class="privacy-status">ON</span>
+              <h3>浏览器</h3>
+              <p>策略锁定遥测、WebRTC、WebGL、传感器、电池与设备枚举；ETP 严格模式，禁用赞助内容与 Pocket。</p>
+            </article>
+            <article class="privacy-card reveal">
+              <span class="privacy-status">OFF</span>
+              <h3>蓝牙</h3>
+              <p>默认 rfkill 关闭。需要时在 opsec.conf 里显式开启，启动过程会尝试轮换控制器地址；不使用的无线电等于不存在的攻击面。</p>
+            </article>
+            <article class="privacy-card reveal">
+              <span class="privacy-status">ON</span>
+              <h3>内核表面</h3>
+              <p>dmesg / kptr 限制、ptrace 收紧、IPv6 临时地址、反向路径过滤；无用的内核协议在模块层禁用。</p>
+            </article>
+          </div>
+
+          <aside class="privacy-visual reveal" aria-hidden="true">
+            <div class="visual-ring ring-outer"></div>
+            <div class="visual-ring ring-mid"></div>
+            <div class="visual-ring ring-inner"></div>
+            <div class="visual-core">
+              <span>隐</span>
+              <small>INVISIBLE<br>BY DEFAULT</small>
+            </div>
+            <span class="visual-tag tag-1">MAC</span>
+            <span class="visual-tag tag-2">DoT</span>
+            <span class="visual-tag tag-3">nft</span>
+            <span class="visual-tag tag-4">TZ</span>
+            <span class="visual-tag tag-5">BLE</span>
+            <span class="visual-tag tag-6">ID</span>
+          </aside>
+        </div>
+
+        <div class="callout reveal">
+          <strong>关于位置隐私</strong>
+          <p>
+            我们不伪造 GPS 坐标。浏览器精确位置请求被策略拒绝，系统时区在每次 Firefox 启动时从列表随机抽取；
+            对网站而言，你是一个在随机时区、拒绝定位、没有 WebRTC 和硬件指纹的访客。
+            这比一个“假坐标”更干净。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section interface" id="interface">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <div class="seal" aria-hidden="true">叁</div>
+          <div>
+            <p class="eyebrow">INTERFACE / 业火点亮</p>
+            <h2>工作台，应该像武器一样顺手。</h2>
+            <p class="section-intro">
+              Hyprland 的动态平铺、Waybar 的状态栏、foot 的终端和 fcitx5 的中文输入，
+              都被收进同一套火焰配色里。动效来自合成器，不是网页动画的截图。
+            </p>
+          </div>
+        </header>
+
+        <div class="desktop-shell reveal">
+          <div class="desktop-frame">
+            <div class="waybar-mock" aria-hidden="true">
+              <span class="wb-logo">哪吒</span>
+              <span class="wb-ws active">一</span><span class="wb-ws">二</span><span class="wb-ws">三</span><span class="wb-ws">四</span>
+              <span class="wb-title">foot — nezha-status</span>
+              <span class="wb-right"><b>守</b><em>网 10.0.0.2</em><em>火 12%</em><em>灵 38%</em><em class="wb-clock">10:24</em><i>关</i></span>
+            </div>
+            <div class="desktop-wall"></div>
+            <div class="window terminal-window">
+              <div class="window-bar"><span class="dots"><i></i><i></i><i></i></span><span>foot · ~</span><span class="win-actions">□ ×</span></div>
+              <div class="terminal-body" id="terminal-body">
+                <p><span class="prompt">哪吒@nz-8f2a1c</span> <span class="path">~</span> <span class="cmd">nezha-status</span></p>
+                <p class="out">身份 identity</p>
+                <p class="out">  hostname     <strong>nz-8f2a1c</strong></p>
+                <p class="out">  machine-id   <strong>d4f0c8e1…</strong></p>
+                <p class="out">  locale       <strong>zh_CN.UTF-8</strong></p>
+                <p class="out">网络 network</p>
+                <p class="out">  MAC          <strong>02:6a:9c:1e:77:b3</strong></p>
+                <p class="out">  DNS          <strong>systemd-resolved + DoT</strong></p>
+                <p class="out">  firewall     <strong>nftables default-deny inbound</strong></p>
+                <p class="out gap">持久化 persistence</p>
+                <p class="out">  persistence=<strong>absent</strong> <span class="dim">// amnesic session</span></p>
+                <p class="cursor-line"><span class="prompt">哪吒@nz-8f2a1c</span> <span class="path">~</span> <span class="typing" id="typing">nezha-persist unlock</span><span class="caret"></span></p>
+              </div>
+            </div>
+            <div class="window browser-window">
+              <div class="window-bar"><span class="dots"><i></i><i></i><i></i></span><span>firefox-esr · about:blank</span><span class="win-actions">□ ×</span></div>
+              <div class="browser-body">
+                <div class="browser-mark"><img src="assets/nezha-mark.svg" alt=""></div>
+                <p class="browser-title">NEZHA HARDENED PROFILE</p>
+                <div class="browser-badges">
+                  <span>GEO BLOCKED</span>
+                  <span>WEBRTC OFF</span>
+                  <span>WEBGL OFF</span>
+                  <span>TZ RANDOM</span>
+                  <span>NO TELEMETRY</span>
+                </div>
+                <p class="browser-foot">policy locked · zh-CN / en-US</p>
+              </div>
+            </div>
+            <div class="desktop-caption"><span>界面构图示意 · 非实机截图</span><span>HYPRLAND 0.55 · WAYBAR 0.12 · FOOT</span></div>
+          </div>
+        </div>
+
+        <div class="interface-notes">
+          <article class="note-card reveal">
+            <span class="note-no">A</span>
+            <h3>动效在合成器里</h3>
+            <p>窗口 popin、工作区 slidefade、渐变边框和模糊都由 Hyprland 渲染。网站上的火焰只是引子，真正的动画跑在你的 GPU 上。</p>
+          </article>
+          <article class="note-card reveal">
+            <span class="note-no">B</span>
+            <h3>中文是默认，不是补丁</h3>
+            <p>zh_CN.UTF-8 是系统默认，en_US.UTF-8 作为回退。Noto CJK、文泉驿和 fcitx5 拼音一起装好，终端、浏览器与文件管理器都不会出现豆腐块。</p>
+          </article>
+          <article class="note-card reveal">
+            <span class="note-no">C</span>
+            <h3>轻到没有壳</h3>
+            <p>没有 Electron 桌面，没有第二套包管理器。Waybar、foot、fuzzel 与 mako 直接跑在 Wayland 上，启动链只经过 agetty → zsh → Hyprland。</p>
+          </article>
+        </div>
+
+        <div class="keybind-row reveal" aria-label="常用快捷键">
+          <span><kbd>SUPER</kbd><b>+</b><kbd>Return</kbd> 终端</span>
+          <span><kbd>SUPER</kbd><b>+</b><kbd>D</kbd> 启动器</span>
+          <span><kbd>SUPER</kbd><b>+</b><kbd>L</kbd> 锁屏</span>
+          <span><kbd>SUPER</kbd><b>+</b><kbd>1…0</kbd> 工作区</span>
+          <span><kbd>Print</kbd> 区域截图</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section stack" id="stack">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <div class="seal" aria-hidden="true">肆</div>
+          <div>
+            <p class="eyebrow">STACK / 不重造轮子</p>
+            <h2>只重新组装，不重新发明。</h2>
+            <p class="section-intro">
+              上游 Debian 负责稳定，trixie-backports 提供可用的 Hyprland，我们负责把它们收紧、
+              翻译和点亮。每个包都能在 Debian 的仓库里找到来源。
+            </p>
+          </div>
+        </header>
+
+        <div class="pipeline reveal" aria-label="构建流水线">
+          <span>Debian 13</span><i>→</i><span>live-build</span><i>→</i><span>squashfs + tmpfs</span><i>→</i><span>ISO</span><i>→</i><span>QEMU smoke</span><i>→</i><span>USB</span>
+        </div>
+
+        <div class="stack-grid">
+          <article class="stack-card reveal">
+            <p class="stack-label">BASE / 基座</p>
+            <ul>
+              <li><span>Debian</span><b>13 trixie</b></li>
+              <li><span>live-build</span><b>2025.05</b></li>
+              <li><span>systemd</span><b>257</b></li>
+              <li><span>nftables</span><b>1.1</b></li>
+            </ul>
+          </article>
+          <article class="stack-card reveal">
+            <p class="stack-label">DESKTOP / 桌面</p>
+            <ul>
+              <li><span>Hyprland</span><b>0.55.2</b></li>
+              <li><span>Waybar</span><b>0.12</b></li>
+              <li><span>foot</span><b>1.21</b></li>
+              <li><span>fuzzel</span><b>1.12</b></li>
+            </ul>
+          </article>
+          <article class="stack-card reveal">
+            <p class="stack-label">TOOLCHAIN / 工具链</p>
+            <ul>
+              <li><span>Go</span><b>1.24</b></li>
+              <li><span>Rust</span><b>1.85</b></li>
+              <li><span>Python</span><b>3.13</b></li>
+              <li><span>Ruby</span><b>3.3</b></li>
+            </ul>
+          </article>
+          <article class="stack-card reveal">
+            <p class="stack-label">BROWSER / 浏览器</p>
+            <ul>
+              <li><span>Firefox ESR</span><b>153</b></li>
+              <li><span>l10n</span><b>zh-CN</b></li>
+              <li><span>Policy</span><b>locked</b></li>
+              <li><span>Engine</span><b>Gecko</b></li>
+            </ul>
+          </article>
+          <article class="stack-card reveal">
+            <p class="stack-label">INPUT / 中文输入</p>
+            <ul>
+              <li><span>fcitx5</span><b>5.1.12</b></li>
+              <li><span>Pinyin</span><b>默认</b></li>
+              <li><span>Noto CJK</span><b>Yes</b></li>
+              <li><span>文泉驿</span><b>Yes</b></li>
+            </ul>
+          </article>
+          <article class="stack-card reveal">
+            <p class="stack-label">OPS / 网络硬化</p>
+            <ul>
+              <li><span>MAC</span><b>random</b></li>
+              <li><span>DNS</span><b>DoT</b></li>
+              <li><span>Firewall</span><b>drop in</b></li>
+              <li><span>Proxy</span><b>proxychains4</b></li>
+            </ul>
+          </article>
+        </div>
+        <p class="stack-note reveal">版本随 Debian 13 与 trixie-backports 更新；构建时以仓库实际解析结果为准。</p>
+      </div>
+    </section>
+
+    <section class="section build" id="build">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <div class="seal" aria-hidden="true">伍</div>
+          <div>
+            <p class="eyebrow">BUILD / 把火装进 ISO</p>
+            <h2>一条可复现的构建链。</h2>
+            <p class="section-intro">
+              构建机是 Debian 13。配置、包清单、钩子和冒烟测试都在仓库里；
+              换一台干净的机器，仍然得到同一套行为。
+            </p>
+          </div>
+        </header>
+
+        <div class="build-layout">
+          <ol class="build-steps reveal">
+            <li><span>01</span><div><h3>准备 Debian 13</h3><p>live-build、debootstrap、squashfs-tools、xorriso；需要 root 权限。</p></div></li>
+            <li><span>02</span><div><h3>静态检查</h3><p><code>make check</code> 校验脚本、JSON、包清单、启动参数与资源。</p></div></li>
+            <li><span>03</span><div><h3>生成镜像</h3><p><code>sudo make iso</code> 在隔离的 .work 里跑 live-build，产物进入 dist/。</p></div></li>
+            <li><span>04</span><div><h3>QEMU 冒烟</h3><p><code>make test</code> 引导 ISO，逐项检查只读根、locale、Hyprland、工具链与 MAC 轮换。</p></div></li>
+          </ol>
+
+          <div class="terminal-card reveal" id="build-terminal">
+            <div class="terminal-head"><span class="dots"><i></i><i></i><i></i></span><span>build.sh</span><button class="copy-btn" type="button" data-copy="build-commands" aria-label="复制构建命令">复制</button></div>
+            <pre id="build-commands"><code><span class="c"># Debian 13, as root</span>
+apt install live-build debootstrap \
+  squashfs-tools xorriso qemu-system-x86
+
+git clone https://github.com/ctkqiang/NezhaCyberOS.git
+cd NezhaCyberOS
+
+make check
+sudo make iso
+make test</code></pre>
+            <div class="terminal-foot"><span>输出：<code>dist/nezha-cyber-os-amd64.iso</code></span><span>SHA-256 自动生成</span></div>
+          </div>
+        </div>
+
+        <div class="persist-block reveal">
+          <div class="persist-copy">
+            <p class="eyebrow">PERSISTENCE / 莲花</p>
+            <h3>需要留下痕迹时，才留下。</h3>
+            <p>默认 amnesic。要给下一次任务留下 workspace、loot、扫描结果和密钥，创建一块 <b>LUKS</b> 分区，标签设为 <code>NEZHA_PERSIST</code>，然后按需解锁。</p>
+            <ul class="persist-list">
+              <li><code>/persistence/workspace</code> → <code>~/workspace</code></li>
+              <li><code>/persistence/loot</code> → <code>~/loot</code></li>
+              <li><code>/persistence/tools</code> → <code>/opt/nezha/tools</code></li>
+              <li><code>/persistence/browser</code> → <code>~/.mozilla</code></li>
+            </ul>
+          </div>
+          <div class="mini-terminal">
+            <div class="terminal-head"><span class="dots"><i></i><i></i><i></i></span><span>persistence</span></div>
+            <pre><code><span class="c"># 注意：会销毁分区内容 / destructive</span>
+cryptsetup luksFormat /dev/sdX
+cryptsetup open /dev/sdX nezha-persist
+mkfs.ext4 -L NEZHA_PERSIST /dev/mapper/nezha-persist
+
+sudo nezha-persist unlock
+sudo nezha-persist status</code></pre>
+          </div>
+        </div>
+
+        <div class="build-links reveal">
+          <a class="link-card" href="https://github.com/ctkqiang/NezhaCyberOS/blob/main/docs/build.md" target="_blank" rel="noreferrer noopener"><span>完整构建文档</span><b>docs/build.md ↗</b></a>
+          <a class="link-card" href="https://github.com/ctkqiang/NezhaCyberOS/blob/main/docs/opsec.md" target="_blank" rel="noreferrer noopener"><span>隐私与硬化说明</span><b>docs/opsec.md ↗</b></a>
+          <a class="link-card" href="https://github.com/ctkqiang/NezhaCyberOS" target="_blank" rel="noreferrer noopener"><span>仓库与问题追踪</span><b>GitHub ↗</b></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img src="assets/nezha-mark.svg" alt="" aria-hidden="true">
+        <div>
+          <p class="footer-cn">哪吒网络安全</p>
+          <p class="footer-en">NEZHA CYBER OS</p>
+        </div>
+      </div>
+      <p class="footer-line">业火为甲 · 莲花为刃 · 命由己造 · 网由我守</p>
+      <div class="footer-meta">
+        <span>Debian 13 · Hyprland · Wayland</span>
+        <span>MIT License · 2026</span>
+        <a href="https://github.com/ctkqiang/NezhaCyberOS" target="_blank" rel="noreferrer noopener">GitHub ↗</a>
+        <a href="#top">回到顶部 ↑</a>
+      </div>
+      <p class="footer-disclaimer">
+        原创设计，受哪吒神话与哪吒系列电影美学启发；不使用电影素材，与电影制作方无关联。
+        Debian 是 Software in the Public Interest 的注册商标。其余商标归各自所有者。
+      </p>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>

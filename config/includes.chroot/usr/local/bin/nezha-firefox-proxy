@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+profile="${HOME}/.mozilla/firefox/nezha.default"
+userjs="${profile}/user.js"
+tmp="${userjs}.tmp"
+
+[ -f "$userjs" ] || { echo "nezha-firefox-proxy: profile not found at $profile" >&2; exit 1; }
+
+mode="${1:-status}"
+port="${2:-1080}"
+
+case "$port" in
+    *[!0-9]*|"")
+        echo "nezha-firefox-proxy: port must be numeric" >&2
+        exit 2
+        ;;
+esac
+
+clean_proxy() {
+    grep -v '^user_pref("network\.proxy\.' "$userjs" > "$tmp" || true
+    mv "$tmp" "$userjs"
+}
+
+case "$mode" in
+    on)
+        clean_proxy
+        cat >> "$userjs" <<PROXY
+user_pref("network.proxy.type", 1);
+user_pref("network.proxy.socks", "127.0.0.1");
+user_pref("network.proxy.socks_port", ${port});
+user_pref("network.proxy.socks_version", 5);
+user_pref("network.proxy.socks_remote_dns", true);
+user_pref("network.proxy.no_proxies_on", "localhost, 127.0.0.1, ::1");
+PROXY
+        echo "firefox: SOCKS5 127.0.0.1:${port} enabled; restart Firefox"
+        ;;
+    off)
+        clean_proxy
+        cat >> "$userjs" <<'PROXY'
+user_pref("network.proxy.type", 0);
+user_pref("network.proxy.socks_remote_dns", true);
+PROXY
+        echo "firefox: direct connection; restart Firefox"
+        ;;
+    status)
+        grep '^user_pref("network\.proxy\.' "$userjs" || true
+        ;;
+    *)
+        echo "usage: nezha-firefox-proxy [on PORT|off|status]" >&2
+        exit 2
+        ;;
+esac

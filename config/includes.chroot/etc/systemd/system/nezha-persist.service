@@ -1,0 +1,13 @@
+[Unit]
+Description=Nezha encrypted persistence
+After=local-fs.target
+Before=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nezha-persist auto
+RemainAfterExit=yes
+TimeoutStartSec=20
+
+[Install]
+WantedBy=multi-user.target

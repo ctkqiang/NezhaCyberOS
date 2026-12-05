@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+cat > /etc/hostname <<'HOSTNAME'
+nezha
+HOSTNAME
+
+cat > /etc/hosts <<'HOSTS'
+127.0.0.1 localhost
+127.0.1.1 nezha
+
+::1 localhost ip6-localhost ip6-loopback
+ff02::1 ip6-allnodes
+ff02::2 ip6-allrouters
+HOSTS
+
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+
+systemctl enable NetworkManager.service >/dev/null
+systemctl enable nftables.service >/dev/null
+systemctl enable systemd-resolved.service >/dev/null
+systemctl enable nezha-identity.service >/dev/null
+systemctl enable nezha-bluetooth.service >/dev/null
+systemctl disable bluetooth.service >/dev/null 2>&1 || true
+systemctl set-default graphical.target >/dev/null
+
+if command -v nft >/dev/null 2>&1; then
+    if ! nft -c -f /etc/nftables.conf >/tmp/nezha-nft-check.log 2>&1; then
+        if grep -q 'Operation not permitted' /tmp/nezha-nft-check.log; then
+            echo "warning: nftables syntax check needs CAP_NET_ADMIN; skipping in this build environment" >&2
+        else
+            cat /tmp/nezha-nft-check.log >&2
+            exit 1
+        fi
+    fi
+fi

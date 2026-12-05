@@ -1,0 +1,13 @@
+哪吒网络安全 Nezha Cyber OS / Debian 13 trixie
+
+The root filesystem is a read-only squashfs with a tmpfs overlay.
+Every session is ephemeral unless encrypted persistence is unlocked.
+
+  nezha-persist unlock    mount the LUKS engagement volume
+  nezha-status            show identity, network and privacy state
+  nezha-session-menu      lock, suspend, restart or shut down
+
+Privacy defaults: randomized MAC, randomized hostname, DNS over TLS,
+default-deny firewall and denied browser geolocation.
+
+Default shell: zsh. System locale: zh_CN.UTF-8 (English fallback: en_US.UTF-8).

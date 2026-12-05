@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+chmod 644 /etc/os-release /usr/lib/os-release /etc/issue /etc/motd 2>/dev/null || true
+chmod 644 /usr/share/backgrounds/nezha/nezha-lotus.png 2>/dev/null || true
+
+install -d -m 755 /etc/skel/.config
+chmod 755 /etc/skel/.config

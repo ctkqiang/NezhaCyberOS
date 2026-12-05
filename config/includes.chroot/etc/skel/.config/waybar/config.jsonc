@@ -1,0 +1,105 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 38,
+  "spacing": 4,
+  "modules-left": ["custom/logo", "hyprland/workspaces", "hyprland/window"],
+  "modules-right": ["custom/opsec", "network", "custom/vpn", "custom/tor", "cpu", "memory", "battery", "clock", "tray", "custom/power"],
+  "custom/logo": {
+    "format": "哪吒",
+    "tooltip": true,
+    "tooltip-format": "哪吒网络安全 · Nezha Cyber OS\n点击打开启动器",
+    "on-click": "fuzzel",
+    "on-click-right": "nezha-session-menu"
+  },
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "1": "一",
+      "2": "二",
+      "3": "三",
+      "4": "四",
+      "5": "五",
+      "6": "六",
+      "7": "七",
+      "8": "八",
+      "9": "九",
+      "10": "十",
+      "default": "·"
+    },
+    "persistent-workspaces": {
+      "*": 10
+    },
+    "on-click": "activate"
+  },
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 56,
+    "separate-outputs": true
+  },
+  "custom/opsec": {
+    "exec": "nezha-status --waybar opsec",
+    "return-type": "json",
+    "interval": 10,
+    "tooltip": true
+  },
+  "network": {
+    "interval": 5,
+    "format-wifi": "网 {essid}",
+    "format-ethernet": "网 {ipaddr}",
+    "format-disconnected": "断",
+    "tooltip-format": "{ifname}  {ipaddr}",
+    "on-click": "foot -e nmtui"
+  },
+  "custom/vpn": {
+    "exec": "nezha-status --waybar vpn",
+    "return-type": "json",
+    "interval": 5,
+    "hide-empty-text": true,
+    "tooltip": true
+  },
+  "custom/tor": {
+    "exec": "nezha-status --waybar tor",
+    "return-type": "json",
+    "interval": 10,
+    "hide-empty-text": true,
+    "tooltip": true
+  },
+  "cpu": {
+    "interval": 2,
+    "format": "火 {usage}%",
+    "tooltip-format": "CPU 负载 {usage}%"
+  },
+  "memory": {
+    "interval": 5,
+    "format": "灵 {percentage}%",
+    "tooltip-format": "内存 {used} / {total}"
+  },
+  "battery": {
+    "interval": 30,
+    "states": {
+      "warning": 20,
+      "critical": 10
+    },
+    "format": "电 {capacity}%",
+    "format-charging": "充 {capacity}%",
+    "format-full": "满 {capacity}%",
+    "tooltip-format": "剩余 {timeTo}"
+  },
+  "clock": {
+    "interval": 10,
+    "format": "{:%H:%M}",
+    "format-alt": "{:%Y-%m-%d %a}",
+    "tooltip-format": "<tt>{calendar}</tt>"
+  },
+  "tray": {
+    "icon-size": 18,
+    "spacing": 8
+  },
+  "custom/power": {
+    "format": "关",
+    "tooltip": true,
+    "tooltip-format": "会话 / 电源",
+    "on-click": "nezha-session-menu"
+  }
+}

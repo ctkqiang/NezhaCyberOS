@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+systemctl enable nezha-smoke.service >/dev/null
+
+apt-get clean
+rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
+rm -f /var/lib/systemd/random-seed
+
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id
+ln -s /etc/machine-id /var/lib/dbus/machine-id
+
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+chmod 700 /home/nezha /home/nezha/.ssh 2>/dev/null || true
+
+for file in /var/log/*; do
+    [ -f "$file" ] && : > "$file"
+done
+
+chmod 755 /usr/local/bin/nezha-* /usr/local/sbin/nezha-* 2>/dev/null || true
+chmod 755 /usr/local/bin/firefox-esr /usr/local/sbin/nezha-smoke

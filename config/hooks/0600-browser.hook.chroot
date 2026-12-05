@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+install -d -m 755 /etc/firefox-esr/policies /etc/firefox/policies
+install -m 644 /etc/nezha/firefox-policies.json /etc/firefox-esr/policies/policies.json
+install -m 644 /etc/nezha/firefox-policies.json /etc/firefox/policies/policies.json
+
+if id nezha >/dev/null 2>&1; then
+    chown -R 1000:1000 /home/nezha/.mozilla
+fi

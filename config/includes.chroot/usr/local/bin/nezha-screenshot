@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+mode="${1:-region}"
+dir="${HOME}/Pictures/nezha"
+file="${dir}/$(date +%Y%m%d-%H%M%S).png"
+
+mkdir -p "$dir"
+
+case "$mode" in
+    region)
+        grim -g "$(slurp)" "$file"
+        ;;
+    full)
+        grim "$file"
+        ;;
+    *)
+        echo "usage: nezha-screenshot [region|full]" >&2
+        exit 2
+        ;;
+esac
+
+wl-copy < "$file"
+notify-send "哪吒 · 截图已复制" "$file" 2>/dev/null || true
+printf '%s\n' "$file"

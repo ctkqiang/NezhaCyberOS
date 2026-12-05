@@ -1,0 +1,10 @@
+LANG=zh_CN.UTF-8
+LANGUAGE=zh_CN:en_US:en
+GTK_IM_MODULE=fcitx
+QT_IM_MODULE=fcitx
+SDL_IM_MODULE=fcitx
+XMODIFIERS=@im=fcitx
+MOZ_ENABLE_WAYLAND=1
+BROWSER=firefox-esr
+EDITOR=vim
+PAGER=less

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+install -d -m 755 /etc/skel/.config/environment.d
+cat > /etc/skel/.config/environment.d/90-nezha-ime.conf <<'IME'
+GTK_IM_MODULE=fcitx
+QT_IM_MODULE=fcitx
+XMODIFIERS=@im=fcitx
+SDL_IM_MODULE=fcitx
+IME
+
+install -d -m 755 /etc/skel/.config/fcitx5
+if [ -f /etc/skel/.config/fcitx5/profile ]; then
+    chmod 644 /etc/skel/.config/fcitx5/profile
+fi
