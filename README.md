@@ -20,7 +20,7 @@ Forged in ember. Hardened by default.</p>
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/opsec.md">OpSec</a> ·
   <a href="docs/build.md">Build</a> ·
-  <a href="docs/index.html">Website</a>
+  <a href="https://www.ctkqiang.xin/NezhaCyberOS/">Website</a>
 </p>
 
 </div>
@@ -189,7 +189,8 @@ tools/wallpaper.py                original artwork generator (Pillow + NumPy)
   verification commands and known limits.
 - [`docs/build.md`](docs/build.md) — host setup, ISO build, QEMU test, USB
   flashing, persistence creation and troubleshooting.
-- [`docs/index.html`](docs/index.html) — the static project page. Serve it with
+- [`docs/index.html`](docs/index.html) — the static project page. Live at
+  <https://www.ctkqiang.xin/NezhaCyberOS/>; serve it locally with
   `python3 -m http.server -d docs` or publish `docs/` with GitHub Pages.
 
 ## Default live account

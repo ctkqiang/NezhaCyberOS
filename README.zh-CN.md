@@ -20,7 +20,7 @@
   <a href="docs/architecture.md">架构</a> ·
   <a href="docs/opsec.md">隐私</a> ·
   <a href="docs/build.md">构建</a> ·
-  <a href="docs/index.html">项目主页</a>
+  <a href="https://www.ctkqiang.xin/NezhaCyberOS/">项目主页</a>
 </p>
 
 </div>
@@ -170,8 +170,9 @@ tools/wallpaper.py                原创壁纸生成器（Pillow + NumPy）
 - [`docs/opsec.md`](docs/opsec.md)：威胁模型、每一项隐私默认值、验证命令与已知边界。
 - [`docs/build.md`](docs/build.md)：构建机准备、ISO 构建、QEMU 测试、U 盘写入、
   持久化创建与排错。
-- [`docs/index.html`](docs/index.html)：静态项目主页。可用
-  `python3 -m http.server -d docs` 本地预览，或用 GitHub Pages 发布 `docs/`。
+- [`docs/index.html`](docs/index.html)：静态项目主页，在线地址
+  <https://www.ctkqiang.xin/NezhaCyberOS/>。可用 `python3 -m http.server -d docs`
+  本地预览，或用 GitHub Pages 发布 `docs/`。
 
 ## 默认 live 账户
 
